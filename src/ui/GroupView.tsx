@@ -12,7 +12,8 @@ import { IconBroom, IconDoc, IconHash } from "./icons";
 import { useTopic } from "./useTopic";
 import { MessageList, type Row, type ThreadItem } from "./MessageList";
 import type { Anexo } from "./prepareImage";
-import { bloqueioMeta, type Services } from "./services";
+import { emRodada, bloqueioMeta, type Services } from "./services";
+import { Trajetoria } from "./Trajetoria";
 import { votar } from "../core/feedback";
 import { precisaFontes, SemFontesError, ultimaResposta, verificarNaWeb } from "../core/fontes";
 import { useWeb } from "./useWeb";
@@ -46,7 +47,7 @@ export function GroupView({ services, group }: { services: Services; group: Grou
     setAviso("Agentes revisando a resposta…");
     setRevisando(true);
     try {
-      const r = await requestReplica(services, group.id);
+      const r = await emRodada(services, groupKey(group.id), "Pedir réplica", () => requestReplica(services, group.id));
       setConv(r.conversa);
       setAviso(
         r.revisou
@@ -68,7 +69,8 @@ export function GroupView({ services, group }: { services: Services; group: Grou
     setAviso("Buscando fontes na web…");
     setRevisando(true);
     try {
-      const r = await verificarNaWeb({ ...services, web: services.web }, groupKey(group.id), group.id);
+      const web = services.web;
+      const r = await emRodada(services, groupKey(group.id), "Verificar na web", () => verificarNaWeb({ ...services, web }, groupKey(group.id), group.id));
       setConv(r.conversa);
       setAviso(`Resposta revisada com ${r.fontes.length} fonte(s).`);
     } catch (e) {
@@ -82,7 +84,7 @@ export function GroupView({ services, group }: { services: Services; group: Grou
   async function comando(c: "clear" | "doc") {
     setErro(null);
     setAviso(c === "clear" ? "Arquivando e limpando…" : "Gerando doc…");
-    setAviso(await topico.executar(c));
+    setAviso(await emRodada(services, groupKey(group.id), c === "clear" ? "/clear: arquivar e limpar" : "/doc: gerar doc", () => topico.executar(c)));
     setMostrarAntigas(false);
   }
   const nome = (id: string) => services.agents.get(id)?.nome ?? (id === "sintetizador" ? "Síntese" : id === "visao" ? "Visão" : id);
@@ -122,10 +124,10 @@ export function GroupView({ services, group }: { services: Services; group: Grou
     setProg({ falas: [] });
     try {
       const url = img ? await services.images.save(img.blob, img.thumb) : undefined;
-      const r = await sendGroup(services, group.id, t, onEvent, {
+      const r = await emRodada(services, groupKey(group.id), t, () => sendGroup(services, group.id, t, onEvent, {
         imagem: img ? { blob: img.blob, tokens: img.tokens, url } : undefined,
         diagrama,
-      });
+      }));
       setConv(r.conversa);
       setDiagrama(false);
       if (img) URL.revokeObjectURL(img.previewUrl);
@@ -224,6 +226,7 @@ export function GroupView({ services, group }: { services: Services; group: Grou
   ) : undefined;
 
   return (
+    <div className="area-canal">
     <section className="canal">
       <header className="canal-topo">
         <div className="canal-titulo">
@@ -279,5 +282,7 @@ export function GroupView({ services, group }: { services: Services; group: Grou
         onComando={(c) => void comando(c)}
       />
     </section>
+    <Trajetoria services={services} conversa={groupKey(group.id)} />
+    </div>
   );
 }

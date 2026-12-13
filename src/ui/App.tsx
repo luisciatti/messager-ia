@@ -8,6 +8,8 @@ import { AgentForm } from "./AgentForm";
 import { MemoryPanel } from "./MemoryPanel";
 import { createServices, metaHoje, type Services } from "./services";
 import { TokensPanel } from "./TokensPanel";
+import { Painel } from "./Painel";
+import { Indicadores } from "./Indicadores";
 
 export function App() {
   const [services, setServices] = useState<Services | null>(null);
@@ -42,7 +44,8 @@ export function App() {
   const k = (n: number) => (n >= 1000 ? `${(n / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k` : String(n));
 
   let principal;
-  if (selecionado === "memoria") principal = <MemoryPanel services={services} />;
+  if (selecionado === "painel") principal = <Painel services={services} onAbrir={ir} />;
+  else if (selecionado === "memoria") principal = <MemoryPanel services={services} />;
   else if (selecionado === "tokens") principal = <TokensPanel services={services} />;
   else if (selecionado === "docs") principal = <DocsPanel services={services} />;
   else if (selecionado === "novo-agente")
@@ -80,6 +83,9 @@ export function App() {
         </header>
 
         <nav>
+          <button className={item("painel")} onClick={() => ir("painel")}>
+            <IconChart /> Painel
+          </button>
           <button className={item("memoria")} onClick={() => ir("memoria")}>
             <IconMemory /> Cérebro
           </button>
@@ -126,6 +132,9 @@ export function App() {
             Modo simulado: fora do artifact as respostas são de teste e não gastam tokens. Para o Claude de verdade, abra o
             artifact no claude.ai.
           </p>
+        )}
+        {(grupoId || (!["painel", "memoria", "tokens", "docs", "novo-agente"].includes(selecionado))) && (
+          <Indicadores services={services} onAbrir={ir} />
         )}
         {principal}
       </main>

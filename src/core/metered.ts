@@ -7,6 +7,7 @@
 import { buildInput, type AskRequest, type AskResult, type ClaudeClient } from "../adapters/claude";
 import type { BudgetTracker } from "./budget";
 import { estimateTokens, type UsageLog, type UsageReason } from "./tokens";
+import { ROTULO_ETAPA, type Atividades } from "./atividade";
 
 export interface CallMeta {
   agentId: string;
@@ -22,11 +23,23 @@ export interface MeteredClient {
   ask(req: AskRequest, meta: CallMeta, budget?: BudgetTracker): Promise<AskResult>;
 }
 
+export interface MeteredOptions {
+  now?: () => number;
+  /** Painel ao vivo: cada chamada vira um passo da rodada atual (0 tokens). */
+  atividades?: Atividades;
+  /** Nome legível do agente para o rótulo do passo. */
+  nome?: (agentId: string) => string;
+}
+
 export function createMeteredClient(
   client: ClaudeClient,
   log: UsageLog,
-  now: () => number = () => Date.now(),
+  opts: MeteredOptions | (() => number) = {},
 ): MeteredClient {
+  const o: MeteredOptions = typeof opts === "function" ? { now: opts } : opts;
+  const now = o.now ?? (() => Date.now());
+  const rotulo = (meta: CallMeta) =>
+    meta.reason === "resposta" ? `${o.nome?.(meta.agentId) ?? meta.agentId} respondendo` : ROTULO_ETAPA[meta.reason];
   return {
     async ask(req, meta, budget) {
       const tier = req.modelTier ?? "default";
@@ -34,16 +47,19 @@ export function createMeteredClient(
       budget?.assertCanCall(inTokens); // lança antes de gastar
 
       const start = now();
+      const passo = o.atividades?.passo({ etapa: meta.reason, rotulo: rotulo(meta), agentId: meta.agentId, inTokens, detalhe: tier === "quick" ? "modelo leve" : undefined });
       try {
         const res = await client.ask(req);
         const outTokens = estimateTokens(res.text);
         budget?.record(inTokens, outTokens);
         log.add({ ...meta, at: start, tier, inTokens, outTokens, ms: now() - start, truncated: res.truncated, failed: false });
+        if (passo !== undefined) o.atividades!.concluir(passo, { outTokens });
         return res;
       } catch (err) {
         // a entrada já foi enviada: conta no orçamento e no log
         budget?.record(inTokens, 0);
         log.add({ ...meta, at: start, tier, inTokens, outTokens: 0, ms: now() - start, truncated: false, failed: true });
+        if (passo !== undefined) o.atividades!.concluir(passo, { status: "erro", outTokens: 0 });
         throw err;
       }
     },
