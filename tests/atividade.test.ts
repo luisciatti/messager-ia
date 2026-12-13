@@ -138,3 +138,13 @@ describe("indicadores (medidos, 0 tokens)", () => {
     expect(i.aprovacao).toBeNull();
   });
 });
+
+import { tokensPorHora } from "../src/core/indicadores";
+describe("tokensPorHora", () => {
+  it("agrupa nas últimas horas, a atual por último", () => {
+    const H = 3_600_000;
+    const now = 100 * H + 10;
+    const mk = (at: number, t: number) => ({ id: 1, at, agentId: "a", reason: "resposta" as const, tier: "default" as const, inTokens: t, outTokens: 0, ms: 1, truncated: false, failed: false });
+    expect(tokensPorHora([mk(now - 5, 10), mk(now - H, 7), mk(now - 20 * H, 99)], now, 3)).toEqual([0, 7, 10]);
+  });
+});

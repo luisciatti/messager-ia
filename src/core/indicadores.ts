@@ -59,3 +59,15 @@ export function agentesHoje(entries: readonly UsageEntry[], inicioDia: number): 
     .map(([agentId, a]) => ({ agentId, chamadas: a.chamadas, tokens: a.tokens, msMedio: Math.round(a.ms / a.chamadas) }))
     .sort((a, b) => b.tokens - a.tokens);
 }
+
+/** Tokens por hora nas últimas `n` horas (a última posição é a hora atual). */
+export function tokensPorHora(entries: readonly UsageEntry[], now: number, n = 12): number[] {
+  const H = 3_600_000;
+  const fimHora = Math.floor(now / H) * H + H;
+  const out = new Array<number>(n).fill(0);
+  for (const e of entries) {
+    const idx = n - 1 - Math.floor((fimHora - 1 - e.at) / H);
+    if (idx >= 0 && idx < n) out[idx] += e.inTokens + e.outTokens;
+  }
+  return out;
+}
