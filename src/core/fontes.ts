@@ -157,7 +157,15 @@ export async function verificarNaWeb(deps: VerificarDeps, key: string, groupId?:
 
   const area = agent.nome.length <= 12 && agent.papel === "especialista" ? agent.nome : undefined;
   const objetivo = `${pergunta.slice(0, 300)}${area ? ` (contexto: ${area})` : ""}. Prefira documentação oficial e fontes recentes.`;
-  const fontes = await deps.web.buscar(objetivo, montarConsultas(pergunta || resposta.content.slice(0, 120), area));
+  const passoWeb = deps.atividades?.passo({ etapa: "web", rotulo: "Buscando na web", agentId, inTokens: 0, outTokens: 0 });
+  let fontes: Fonte[];
+  try {
+    fontes = await deps.web.buscar(objetivo, montarConsultas(pergunta || resposta.content.slice(0, 120), area));
+  } catch (e) {
+    if (passoWeb !== undefined) deps.atividades!.concluir(passoWeb, { status: "erro" });
+    throw e;
+  }
+  if (passoWeb !== undefined) deps.atividades!.concluir(passoWeb, { detalhe: `${fontes.length} fonte(s)` });
   if (!fontes.length) throw new SemFontesError();
 
   const r = await deps.metered.ask(

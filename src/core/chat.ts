@@ -20,6 +20,7 @@ import type { ImagemEnvio } from "./images";
 import { routeTier } from "./routing";
 import type { ModelTier } from "../adapters/claude";
 import { memoryBlock, searchDocs, type Fixada, type MemoryStore } from "./memory";
+import type { Atividades } from "./atividade";
 import { aprender, blocoCerebro, buscarCerebro, marcarUso, nomesRelevantes, type Neuronio } from "./cerebro";
 import type { MeteredClient } from "./metered";
 import { estimateTokens } from "./tokens";
@@ -29,6 +30,8 @@ export interface ChatDeps {
   storage: Storage;
   agents: Map<string, AgentDef>;
   memory: MemoryStore;
+  /** Painel ao vivo (opcional): passos locais como buscar e guardar no cérebro. */
+  atividades?: Atividades;
 }
 
 export const directKey = (agentId: string) => `conv-direto-${agentId}`;
@@ -68,6 +71,8 @@ export async function selecionarMemoria(deps: ChatDeps, query: string): Promise<
   if (neuroniosUsados.length) {
     void deps.memory.atualizarCerebro((c) => ({ cerebro: marcarUso(c, neuroniosUsados.map((n) => n.id)) })).catch(() => undefined);
   }
+  const achou = [neuroniosUsados.length ? `${neuroniosUsados.length} neurônio(s)` : "", docs.length ? `${docs.length} doc` : ""].filter(Boolean).join(" + ");
+  deps.atividades?.marco("cerebro", achou || "nada relacionado");
   return { bloco: memoryBlock(mem.nucleo, [], docs, blocoCerebro(sel)), neuroniosUsados, docsUsados: docs.map((d) => d.titulo) };
 }
 
@@ -99,7 +104,9 @@ export async function maybeCompact(
     const at = Date.now();
     let criados: Neuronio[] = [];
     if (extracao.neuronios.length) {
-      criados = (await deps.memory.atualizarCerebro((c) => aprender(c, extracao, agentId, at))).criados;
+      const ap = await deps.memory.atualizarCerebro((c) => aprender(c, extracao, agentId, at));
+      criados = ap.criados;
+      deps.atividades?.marco("guardar", `+${ap.criados.length} novo(s), ${ap.atualizados.length} atualizado(s), ${ap.ligacoesNovas} ligação(ões)`, agentId);
     }
     return { conv: applyCompaction(conv, resumo), compactou: true, criados };
   } catch (e) {

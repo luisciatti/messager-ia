@@ -143,6 +143,7 @@ export async function closeTopic(
       });
       criados = ap.criados;
       neuronios = ap.criados.length + ap.atualizados.length;
+      deps.atividades?.marco("guardar", `+${ap.criados.length} novo(s), ${ap.atualizados.length} atualizado(s), ${ap.ligacoesNovas} ligação(ões)`, agentId);
     }
   }
 
