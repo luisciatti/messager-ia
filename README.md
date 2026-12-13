@@ -37,9 +37,14 @@ npm run build      # gera dist/ para publicar no artifact
 - **Chat 1:1** com AWS, OCI e DevOps, com histórico compactado automaticamente.
 - **Grupo Cloud**: moderador escolhe quem fala, `@menção` chama direto, `PASSO`
   descarta quem não tem nada novo, síntese une as falas.
-- **Memória**: núcleo do ambiente (sempre no prompt, até ~100 tokens), notas
-  extraídas das conversas (entram só quando relevantes, busca local) e respostas
+- **Memória**: núcleo do ambiente (sempre no prompt, até ~100 tokens) e respostas
   fixadas 📌 reaproveitáveis com 0 tokens.
+- **Cérebro** (`src/core/cerebro.ts`): memória em grafo, com neurônios (ambiente, decisão,
+  problema, conceito, aprendido, doc) e ligações entre eles. Cresce na compactação e no
+  `/clear`, no mesmo JSON dessas chamadas (sem chamada extra). Em cada pergunta, uma busca
+  local (0 tokens) acha até 3 neurônios e os vizinhos ligados a eles, com teto de ~300 tokens.
+  Cada resposta mostra quais neurônios usou e quais salvou. Notas e docs antigos viram
+  neurônios na primeira carga.
 - **Uso de tokens**: consumo estimado por agente, motivo e conversa (hoje / 7 dias).
 - **🔎 Verificar na web**: sob demanda, busca no conector Parallel Search do usuário
   (capacidade `mcp` do artifact), recorta 3 fontes (~600 caracteres cada) e revisa a
