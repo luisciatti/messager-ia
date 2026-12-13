@@ -116,13 +116,25 @@ export function mockReply(req: AskRequest): string {
     const doc = forcado || resolvido
       ? { titulo: "(simulado) Erro 502 no ALB", conteudo: "**Causa:** target group sem instâncias saudáveis.\n- Ajustar health check para `/health`\n- Conferir security group do destino", tags: ["alb", "502"] }
       : null;
-    return JSON.stringify({ notas: ["(simulado) ALB usa health check em /health"], doc });
+    return JSON.stringify({
+      neuronios: [
+        { nome: "ALB do Tasy", tipo: "ambiente", resumo: "(simulado) ALB na frente do Tasy, health check em /health" },
+        { nome: "Erro 502 no ALB", tipo: "problema", resumo: "(simulado) target group sem instâncias saudáveis" },
+      ],
+      ligacoes: [{ de: "Erro 502 no ALB", para: "ALB do Tasy", rel: "ocorre em" }],
+      doc,
+    });
   }
   if (req.system.includes("Descreva a imagem")) {
     return "(simulado) Print de tela com um painel e uma mensagem de erro.";
   }
   if (req.system.includes("Resuma a conversa")) {
-    return JSON.stringify({ resumo: "(simulado) resumo da conversa.", notas: [] });
+    const assunto = (last.match(/U: (.{3,40})/)?.[1] ?? "assunto da conversa").replace(/[?.!].*$/, "");
+    return JSON.stringify({
+      resumo: "(simulado) resumo da conversa.",
+      neuronios: [{ nome: assunto.split(" ").slice(0, 4).join(" "), tipo: "conceito", resumo: `(simulado) tema discutido: ${assunto}` }],
+      ligacoes: [],
+    });
   }
   if (req.system.includes("considerando as objeções")) {
     return "(simulado) Síntese revisada: incluí a observação do colega sobre o Free Tier.";

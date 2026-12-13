@@ -10,6 +10,7 @@
 
 import type { Storage } from "../adapters/storage";
 import { estimateTokens } from "./tokens";
+import { cerebroVazio, migrar, type Cerebro } from "./cerebro";
 
 export const NUCLEO_MAX_TOKENS = 100;
 export const NOTAS_MAX_TOKENS = 150;
@@ -138,9 +139,10 @@ export function nucleoTokens(nucleo: string[]): number {
 const fmtData = (ms: number) => new Date(ms).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 
 /** Bloco que vai no system prompt. Vazio se não houver nada. */
-export function memoryBlock(nucleo: string[], notas: Nota[], docs: Doc[] = []): string {
+export function memoryBlock(nucleo: string[], notas: Nota[], docs: Doc[] = [], cerebro = ""): string {
   const parts: string[] = [];
   if (nucleo.length) parts.push(`Ambiente do usuário:\n${nucleo.map((f) => `- ${f}`).join("\n")}`);
+  if (cerebro) parts.push(cerebro);
   if (notas.length) parts.push(`Notas de conversas anteriores (podem estar desatualizadas):\n${notas.map((n) => `- (${fmtData(n.criadaEm)}) ${n.texto}`).join("\n")}`);
   if (docs.length) {
     parts.push(`Doc da base do usuário (cite pelo título se usar):\n${docs.map((d) => `[${d.titulo}]\n${d.conteudo}`).join("\n\n")}`);
@@ -172,7 +174,7 @@ export function mergeDoc(atuais: Doc[], novo: Omit<Doc, "id" | "atualizadoEm">):
   return { docs, doc };
 }
 
-const KEYS = { nucleo: "memoria-nucleo", notas: "memoria-notas", fixadas: "memoria-fixadas", docs: "memoria-docs" } as const;
+const KEYS = { nucleo: "memoria-nucleo", notas: "memoria-notas", fixadas: "memoria-fixadas", docs: "memoria-docs", cerebro: "cerebro" } as const;
 
 export class MemoryStore {
   constructor(private storage: Storage) {}
@@ -186,6 +188,38 @@ export class MemoryStore {
     ]);
     return { nucleo: n?.fatos ?? [], notas: no?.itens ?? [], fixadas: f?.itens ?? [], docs: d?.itens ?? [] };
   }
+
+  /** Cérebro (grafo). Na primeira vez, notas e docs antigos viram neurônios. */
+  async loadCerebro(): Promise<Cerebro> {
+    await this.fila.catch(() => undefined); // lê depois das atualizações pendentes
+    return this.lerCerebro();
+  }
+
+  private async lerCerebro(): Promise<Cerebro> {
+    const salvo = await this.storage.get<Cerebro & { versao?: number }>(KEYS.cerebro);
+    if (salvo) return { neuronios: salvo.neuronios ?? [], ligacoes: salvo.ligacoes ?? [] };
+    const { notas, docs } = await this.load();
+    const c = notas.length || docs.length ? migrar(notas, docs) : cerebroVazio();
+    await this.storage.set(KEYS.cerebro, { versao: 1, ...c });
+    return c;
+  }
+
+  async saveCerebro(c: Cerebro): Promise<void> {
+    await this.storage.set(KEYS.cerebro, { versao: 1, neuronios: c.neuronios, ligacoes: c.ligacoes });
+  }
+
+  /** Lê, transforma e grava o cérebro (escritas na mesma chave já são enfileiradas). */
+  async atualizarCerebro<T>(fn: (c: Cerebro) => { cerebro: Cerebro } & T): Promise<{ cerebro: Cerebro } & T> {
+    // fila: duas atualizações seguidas (ex.: uso + /clear) não se sobrescrevem
+    const run = this.fila.catch(() => undefined).then(async () => {
+      const r = fn(await this.lerCerebro());
+      await this.saveCerebro(r.cerebro);
+      return r;
+    });
+    this.fila = run;
+    return run;
+  }
+  private fila: Promise<unknown> = Promise.resolve();
 
   async saveNucleo(fatos: string[]): Promise<void> {
     const limpos = fatos.map((f) => f.trim()).filter(Boolean);

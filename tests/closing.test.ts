@@ -32,13 +32,13 @@ function setup(closing = DOC_JSON) {
 describe("parseClosing", () => {
   it("lê notas e doc", () => {
     const r = parseClosing(`ok ${DOC_JSON}`);
-    expect(r.notas).toHaveLength(1);
+    expect(r.extracao.neuronios).toHaveLength(1);
     expect(r.doc?.titulo).toBe("Erro 502 no ALB do Tasy");
   });
 
   it("aceita doc null e lixo", () => {
-    expect(parseClosing('{"notas":[],"doc":null}')).toEqual({ notas: [], doc: null });
-    expect(parseClosing("sem json")).toEqual({ notas: [], doc: null });
+    expect(parseClosing('{"notas":[],"doc":null}')).toEqual({ extracao: { neuronios: [], ligacoes: [] }, doc: null });
+    expect(parseClosing("sem json")).toEqual({ extracao: { neuronios: [], ligacoes: [] }, doc: null });
   });
 });
 
@@ -78,7 +78,7 @@ describe("/clear", () => {
 
     const r = await closeTopic(deps, directKey("aws"), "aws", "clear");
     expect(r.chamou).toBe(true);
-    expect(r.notas).toBe(1);
+    expect(r.neuronios).toBe(2); // 1 nota + o doc
     expect(r.doc?.titulo).toContain("502");
     expect(log.totalsBy("agentId").memoria.calls).toBe(1);
 

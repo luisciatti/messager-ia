@@ -39,14 +39,14 @@ describe("sendDirect", () => {
     expect(log.entries()[0]).toMatchObject({ agentId: "aws", reason: "resposta" });
   });
 
-  it("compacta e extrai notas na mesma chamada", async () => {
+  it("compacta e alimenta o cérebro na mesma chamada", async () => {
     const { deps, log, memory } = setup();
     for (let i = 0; i < COMPACT_AT / 2; i++) await sendDirect(deps, "oci", `pergunta ${i}`);
 
     const conv = await loadConversation(deps.storage, directKey("oci"));
     expect(conv.resumo).toBe("RESUMO");
     expect(log.totalsBy("reason").resumo.calls).toBe(1);
-    expect((await memory.load()).notas.map((n) => n.texto)).toEqual(["Backup do RDS por snapshot diário"]);
+    expect((await memory.loadCerebro()).neuronios.map((n) => n.resumo)).toEqual(["Backup do RDS por snapshot diário"]);
   });
 
   it("injeta núcleo sempre e notas só quando relevantes", async () => {

@@ -73,11 +73,16 @@ describe("appendMessages", () => {
 
 describe("parseCompaction", () => {
   it("lê JSON mesmo com texto em volta", () => {
-    expect(parseCompaction('ok {"resumo":"r","notas":["a","b","c","d"]} fim')).toEqual({ resumo: "r", notas: ["a", "b", "c"] });
+    const r = parseCompaction('ok {"resumo":"r","neuronios":[{"nome":"ALB Tasy","tipo":"ambiente","resumo":"ALB na frente"}],"ligacoes":[{"de":"ALB Tasy","para":"EC2","rel":"usa"}]} fim');
+    expect(r.resumo).toBe("r");
+    expect(r.extracao.neuronios).toEqual([{ nome: "ALB Tasy", tipo: "ambiente", resumo: "ALB na frente" }]);
+    expect(r.extracao.ligacoes).toEqual([{ de: "ALB Tasy", para: "EC2", rel: "usa" }]);
+    // formato antigo (notas) ainda é aceito
+    expect(parseCompaction('{"resumo":"r","notas":["Backup do RDS diário"]}').extracao.neuronios[0].tipo).toBe("nota");
   });
 
   it("usa o texto como resumo se não vier JSON", () => {
-    expect(parseCompaction("só texto")).toEqual({ resumo: "só texto", notas: [] });
+    expect(parseCompaction("só texto")).toEqual({ resumo: "só texto", extracao: { neuronios: [], ligacoes: [] } });
   });
 });
 

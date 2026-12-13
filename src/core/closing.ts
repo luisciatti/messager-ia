@@ -12,6 +12,7 @@ import { BudgetTracker, COMPACTION_BUDGET } from "./budget";
 import { loadConversation, type ChatDeps } from "./chat";
 import { clearConversation, visibleFrom, type Conversation } from "./conversation";
 import type { Doc } from "./memory";
+import { aprender, nomesRelevantes, parseExtracao, regraExtracao, type Extracao, type Neuronio } from "./cerebro";
 import { estimateTokens } from "./tokens";
 
 /** Teto do trecho enviado no fechamento (mantém o fim, que é onde está a conclusão). */
@@ -22,15 +23,12 @@ export const CLOSING_OLD_REPLY_CHARS = 300;
 export const CLOSING_AGENT_ID = "memoria";
 export const CLOSING_MIN_TOKENS = 10;
 
-const BASE = [
-  "Você arquiva um assunto encerrado de uma conversa técnica.",
-  "notas: até 3 fatos ou decisões duráveis sobre o ambiente do usuário (até 20 palavras cada).",
-];
+const BASE = "Você arquiva um assunto encerrado de uma conversa técnica no cérebro do usuário.";
 const DOC_AUTO =
   'doc: só se um problema foi RESOLVIDO ou um procedimento/decisão foi DEFINIDO e servirá de referência. Pergunta conceitual genérica (ex.: "o que é load balancer") NÃO vira doc: use null.';
 const DOC_FORCADO = "doc: obrigatório, sintetizando o assunto.";
 const FORMATO =
-  'Formato do doc: título curto; conteúdo em markdown até 120 palavras (problema, solução ou passos, cuidados); até 4 tags. Responda só JSON: {"notas":["..."],"doc":{"titulo":"...","conteudo":"...","tags":["..."]} ou null}';
+  'Formato do doc: título curto; conteúdo em markdown até 120 palavras (problema, solução ou passos, cuidados); até 4 tags. Responda só JSON: {"neuronios":[...],"ligacoes":[...],"doc":{"titulo":"...","conteudo":"...","tags":["..."]} ou null}';
 
 /**
  * Trecho do fechamento, sem duplicar: o que já foi compactado entra só pelo
@@ -55,30 +53,32 @@ export function closingTranscript(conv: Conversation): string {
 }
 
 export interface ClosingResult {
-  notas: string[];
+  extracao: Extracao;
   doc: { titulo: string; conteudo: string; tags: string[] } | null;
 }
+const VAZIO: ClosingResult = { extracao: { neuronios: [], ligacoes: [] }, doc: null };
 
 export function parseClosing(text: string): ClosingResult {
   const m = text.match(/\{[\s\S]*\}/);
-  if (!m) return { notas: [], doc: null };
+  if (!m) return VAZIO;
   try {
-    const j = JSON.parse(m[0]) as { notas?: unknown; doc?: unknown };
-    const notas = Array.isArray(j.notas) ? j.notas.filter((n): n is string => typeof n === "string" && !!n.trim()).slice(0, 3) : [];
+    const j = JSON.parse(m[0]) as Record<string, unknown>;
     const d = j.doc as { titulo?: unknown; conteudo?: unknown; tags?: unknown } | null | undefined;
     const doc =
       d && typeof d.titulo === "string" && typeof d.conteudo === "string" && d.titulo.trim() && d.conteudo.trim()
         ? { titulo: d.titulo.trim(), conteudo: d.conteudo.trim(), tags: Array.isArray(d.tags) ? d.tags.map(String).slice(0, 4) : [] }
         : null;
-    return { notas, doc };
+    return { extracao: parseExtracao(j), doc };
   } catch {
-    return { notas: [], doc: null };
+    return VAZIO;
   }
 }
 
 export interface CloseResult {
   conversa: Conversation;
-  notas: number;
+  /** Neurônios criados ou atualizados no cérebro. */
+  neuronios: number;
+  criados: Neuronio[];
   doc?: Doc;
   /** false quando não havia o que arquivar (nenhuma chamada feita). */
   chamou: boolean;
@@ -104,13 +104,16 @@ export async function closeTopic(
       ? novas.some((m) => m.role === "user")
       : novas.length >= 2 && estimateTokens(novas.map((m) => m.content).join(" ")) >= CLOSING_MIN_TOKENS;
 
-  let notas = 0;
+  let neuronios = 0;
+  let criados: Neuronio[] = [];
   let doc: Doc | undefined;
   if (temConteudo) {
+    const transcript = closingTranscript(conv);
+    const existentes = nomesRelevantes(await deps.memory.loadCerebro(), transcript);
     const res = await deps.metered.ask(
       {
-        system: [...BASE, modo === "doc" ? DOC_FORCADO : DOC_AUTO, FORMATO].join("\n"),
-        messages: [{ role: "user", content: closingTranscript(conv) }],
+        system: [BASE, regraExtracao(existentes), modo === "doc" ? DOC_FORCADO : DOC_AUTO, FORMATO].join("\n"),
+        messages: [{ role: "user", content: transcript }],
         modelTier: "quick",
       },
       { agentId: CLOSING_AGENT_ID, groupId, reason: "resumo" },
@@ -118,12 +121,32 @@ export async function closeTopic(
     );
     const r = parseClosing(res.text);
     const at = Date.now();
-    if (r.notas.length) await deps.memory.addNotas(r.notas.map((texto) => ({ texto, agentId, criadaEm: at })));
-    notas = r.notas.length;
     if (r.doc) doc = await deps.memory.addDoc({ ...r.doc, agentId, criadaEm: at });
+    const docAtual = doc;
+    if (r.extracao.neuronios.length || docAtual) {
+      const ap = await deps.memory.atualizarCerebro((c) => {
+        let a = aprender(c, r.extracao, agentId, at);
+        if (docAtual) {
+          // o doc vira neurônio e se liga aos neurônios deste mesmo assunto
+          const resumo = docAtual.conteudo.replace(/[#*`>-]/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 25).join(" ");
+          const nomes = r.extracao.neuronios.map((n) => n.nome);
+          const comDoc = aprender(
+            a.cerebro,
+            { neuronios: [{ nome: docAtual.titulo, tipo: "doc", resumo }], ligacoes: [] },
+            agentId,
+            at,
+            { docId: docAtual.id, forcarTipo: "doc", documenta: nomes },
+          );
+          a = { ...comDoc, criados: [...a.criados, ...comDoc.criados], atualizados: [...a.atualizados, ...comDoc.atualizados] };
+        }
+        return a;
+      });
+      criados = ap.criados;
+      neuronios = ap.criados.length + ap.atualizados.length;
+    }
   }
 
   const conversa = modo === "clear" ? clearConversation(conv) : conv;
   if (modo === "clear") await deps.storage.set(key, conversa);
-  return { conversa, notas, doc, chamou: temConteudo };
+  return { conversa, neuronios, criados, doc, chamou: temConteudo };
 }

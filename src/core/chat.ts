@@ -19,7 +19,8 @@ import {
 import type { ImagemEnvio } from "./images";
 import { routeTier } from "./routing";
 import type { ModelTier } from "../adapters/claude";
-import { memoryBlock, searchDocs, searchNotes, type Fixada, type MemoryStore } from "./memory";
+import { memoryBlock, searchDocs, type Fixada, type MemoryStore } from "./memory";
+import { aprender, blocoCerebro, buscarCerebro, marcarUso, nomesRelevantes, type Neuronio } from "./cerebro";
 import type { MeteredClient } from "./metered";
 import { estimateTokens } from "./tokens";
 
@@ -37,12 +38,48 @@ export async function loadConversation(storage: Storage, key: string): Promise<C
 }
 
 /** System prompt + memória relevante (núcleo sempre; notas só se a busca local achar). */
-export async function systemWithMemory(deps: ChatDeps, base: string, query: string) {
-  const mem = await deps.memory.load();
-  const notas = searchNotes(mem.notas, query);
+export interface NeuronioUsado {
+  id: string;
+  nome: string;
+  tipo: Neuronio["tipo"];
+  /** true: veio por ligação (vizinho), não por busca direta. */
+  viaLigacao: boolean;
+}
+
+/**
+ * System prompt + memória relevante: núcleo sempre; doc e cérebro só se a busca
+ * local achar (0 tokens para buscar; teto de tokens para entrar).
+ */
+export interface MemoriaSelecionada {
+  bloco: string;
+  neuroniosUsados: NeuronioUsado[];
+  docsUsados: string[];
+}
+
+/** Busca local (0 tokens) do que entra no prompt. Uma vez por pergunta, mesmo no grupo. */
+export async function selecionarMemoria(deps: ChatDeps, query: string): Promise<MemoriaSelecionada> {
+  const [mem, cerebro] = await Promise.all([deps.memory.load(), deps.memory.loadCerebro()]);
   const docs = searchDocs(mem.docs, query);
-  const bloco = memoryBlock(mem.nucleo, notas, docs);
-  return { system: bloco ? `${base}\n${bloco}` : base, notasUsadas: notas.length, docsUsados: docs.map((d) => d.titulo) };
+  const sel = buscarCerebro(cerebro, query, undefined, docs.map((d) => d.id));
+  const neuroniosUsados: NeuronioUsado[] = [
+    ...sel.sementes.map((n) => ({ id: n.id, nome: n.nome, tipo: n.tipo, viaLigacao: false })),
+    ...sel.vizinhos.map((v) => ({ id: v.n.id, nome: v.n.nome, tipo: v.n.tipo, viaLigacao: true })),
+  ];
+  if (neuroniosUsados.length) {
+    void deps.memory.atualizarCerebro((c) => ({ cerebro: marcarUso(c, neuroniosUsados.map((n) => n.id)) })).catch(() => undefined);
+  }
+  return { bloco: memoryBlock(mem.nucleo, [], docs, blocoCerebro(sel)), neuroniosUsados, docsUsados: docs.map((d) => d.titulo) };
+}
+
+export const comMemoria = (base: string, m: MemoriaSelecionada) => (m.bloco ? `${base}\n${m.bloco}` : base);
+
+/**
+ * System prompt + memória relevante: núcleo sempre; doc e cérebro só se a busca
+ * local achar (0 tokens para buscar; teto de tokens para entrar).
+ */
+export async function systemWithMemory(deps: ChatDeps, base: string, query: string) {
+  const m = await selecionarMemoria(deps, query);
+  return { system: comMemoria(base, m), notasUsadas: m.neuroniosUsados.length, neuroniosUsados: m.neuroniosUsados, docsUsados: m.docsUsados };
 }
 
 /** Compacta se precisar; extrai notas na mesma chamada. Falha não derruba a conversa. */
@@ -52,14 +89,19 @@ export async function maybeCompact(
   agentId: string,
   budget: BudgetTracker,
   groupId?: string,
-): Promise<{ conv: Conversation; compactou: boolean }> {
+): Promise<{ conv: Conversation; compactou: boolean; criados?: Neuronio[] }> {
   if (!needsCompaction(conv)) return { conv, compactou: false };
   try {
-    const res = await deps.metered.ask(compactionRequest(conv), { agentId, groupId, reason: "resumo" }, budget);
-    const { resumo, notas } = parseCompaction(res.text);
+    const cerebro = await deps.memory.loadCerebro();
+    const req = compactionRequest(conv, (trecho) => nomesRelevantes(cerebro, trecho));
+    const res = await deps.metered.ask(req, { agentId, groupId, reason: "resumo" }, budget);
+    const { resumo, extracao } = parseCompaction(res.text);
     const at = Date.now();
-    await deps.memory.addNotas(notas.map((texto) => ({ texto, agentId, criadaEm: at })));
-    return { conv: applyCompaction(conv, resumo), compactou: true };
+    let criados: Neuronio[] = [];
+    if (extracao.neuronios.length) {
+      criados = (await deps.memory.atualizarCerebro((c) => aprender(c, extracao, agentId, at))).criados;
+    }
+    return { conv: applyCompaction(conv, resumo), compactou: true, criados };
   } catch (e) {
     // sem orçamento ou falha: tenta de novo na próxima mensagem
     if (!(e instanceof BudgetExceededError)) console.warn("compactação falhou", e);
@@ -73,6 +115,21 @@ export interface SendResult {
   compactou: boolean;
   notasUsadas: number;
   docsUsados: string[];
+  neuroniosUsados: NeuronioUsado[];
+  /** Neurônios novos criados pela compactação desta mensagem. */
+  salvos: string[];
+}
+
+/** Marca na última resposta visível os neurônios que a compactação acabou de criar. */
+export function anotarSalvos(conv: Conversation, criados?: Neuronio[]): Conversation {
+  if (!criados?.length) return conv;
+  let i = conv.mensagens.length - 1;
+  while (i >= 0 && !(conv.mensagens[i].role === "assistant" && !conv.mensagens[i].interna)) i--;
+  if (i < 0) return conv;
+  const mensagens = conv.mensagens.slice();
+  const m = mensagens[i];
+  mensagens[i] = { ...m, cerebro: { usados: m.cerebro?.usados ?? [], salvos: criados.map((n) => n.nome) } };
+  return { ...conv, mensagens };
 }
 
 export interface SendOptions {
@@ -97,7 +154,7 @@ export async function sendDirect(
   let conv = await loadConversation(deps.storage, key);
   const budget = new BudgetTracker(DIRECT_BUDGET);
   const base = buildSystemPrompt(agent, "direto") + (opts.diagrama ? `\n${DIAGRAM_RULE}` : "");
-  const { system, notasUsadas, docsUsados } = await systemWithMemory(deps, base, texto);
+  const { system, notasUsadas, docsUsados, neuroniosUsados } = await systemWithMemory(deps, base, texto);
   const pergunta = texto || (opts.imagem ? IMAGE_ONLY_TEXT : "");
   const tier = opts.forcarTier ?? routeTier(texto, agent.tier, { imagem: !!opts.imagem, diagrama: opts.diagrama });
 
@@ -123,12 +180,16 @@ export async function sendDirect(
       at: now,
       imagem: opts.imagem ? { url: opts.imagem.url, tokens: opts.imagem.tokens } : undefined,
     },
-    { role: "assistant", content: res.text, at: now, agentId, tokens: estimateTokens(res.text), tier },
+    {
+      role: "assistant", content: res.text, at: now, agentId, tokens: estimateTokens(res.text), tier,
+      cerebro: neuroniosUsados.length ? { usados: neuroniosUsados.map((n) => n.nome) } : undefined,
+    },
   );
 
   const c = await maybeCompact(deps, conv, agentId, budget);
-  await deps.storage.set(key, c.conv);
-  return { conversa: c.conv, resposta: res.text, compactou: c.compactou, notasUsadas, docsUsados };
+  const conversa = anotarSalvos(c.conv, c.criados);
+  await deps.storage.set(key, conversa);
+  return { conversa, resposta: res.text, compactou: c.compactou, notasUsadas, docsUsados, neuroniosUsados, salvos: c.criados?.map((n) => n.nome) ?? [] };
 }
 
 /** Reaproveita uma resposta fixada: nenhuma chamada ao Claude. */
