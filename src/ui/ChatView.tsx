@@ -11,7 +11,8 @@ import { IconBroom, IconDoc } from "./icons";
 import { useTopic } from "./useTopic";
 import { MessageList, type Row } from "./MessageList";
 import type { Anexo } from "./prepareImage";
-import { bloqueioMeta, recarregarAgentes, type Services } from "./services";
+import { emRodada, bloqueioMeta, recarregarAgentes, type Services } from "./services";
+import { Trajetoria } from "./Trajetoria";
 import { removeCustomAgent } from "../core/customAgents";
 import { votar } from "../core/feedback";
 import { precisaFontes, SemFontesError, ultimaResposta, verificarNaWeb } from "../core/fontes";
@@ -47,7 +48,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
   async function comando(c: "clear" | "doc") {
     setErro(null);
     setAviso(c === "clear" ? "Arquivando e limpando…" : "Gerando doc…");
-    setAviso(await topico.executar(c));
+    setAviso(await emRodada(services, directKey(agent.id), c === "clear" ? "/clear: arquivar e limpar" : "/doc: gerar doc", () => topico.executar(c)));
     setMostrarAntigas(false);
   }
 
@@ -87,10 +88,10 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
     setParcial("");
     try {
       const url = img ? await services.images.save(img.blob, img.thumb) : undefined;
-      const r = await sendDirect(services, agent.id, t, setParcial, {
+      const r = await emRodada(services, directKey(agent.id), t, () => sendDirect(services, agent.id, t, setParcial, {
         imagem: img ? { blob: img.blob, tokens: img.tokens, url } : undefined,
         diagrama,
-      });
+      }));
       setConv(r.conversa);
       setDiagrama(false);
       if (img) URL.revokeObjectURL(img.previewUrl);
@@ -124,7 +125,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
     setConv({ ...conv, mensagens: conv.mensagens.slice(0, -2) });
     setParcial("");
     try {
-      const r = await retryLast(services, agent.id, "default", setParcial);
+      const r = await emRodada(services, directKey(agent.id), "Refazer no modelo padrão", () => retryLast(services, agent.id, "default", setParcial));
       setConv(r.conversa);
     } catch {
       setErro("Não consegui refazer agora.");
@@ -143,7 +144,8 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
     setAviso("Buscando fontes na web…");
     setVerificando(true);
     try {
-      const r = await verificarNaWeb({ ...services, web: services.web }, directKey(agent.id));
+      const web = services.web;
+      const r = await emRodada(services, directKey(agent.id), "Verificar na web", () => verificarNaWeb({ ...services, web }, directKey(agent.id)));
       setConv(r.conversa);
       setAviso(`Resposta revisada com ${r.fontes.length} fonte(s).`);
     } catch (e) {
@@ -216,6 +218,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
     : [];
 
   return (
+    <div className="area-canal">
     <section className="canal">
       <header className="canal-topo">
         <div className="canal-titulo">
@@ -281,5 +284,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
         onComando={(c) => void comando(c)}
       />
     </section>
+    <Trajetoria services={services} conversa={directKey(agent.id)} />
+    </div>
   );
 }

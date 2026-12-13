@@ -299,3 +299,61 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid var(--acento);
 .tipo-problema { background: #faece7; color: #712b13; }
 .tipo-aprendido { background: #faeeda; color: #633806; }
 .tipo-doc { background: #e6f1fb; color: #0c447c; }
+
+/* Painel ao vivo: indicadores + trajetória */
+.indicadores { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--borda); }
+.kpi { display: flex; flex-direction: column; align-items: flex-start; gap: 0; background: #f6f6f6; border: none; border-radius: 8px; padding: 6px 10px; cursor: pointer; text-align: left; font: inherit; color: inherit; min-width: 0; }
+.kpi:hover { background: #eeeeee; }
+.kpi-rotulo { font-size: 11px; color: #616061; }
+.kpi-valor { font-size: 18px; font-weight: 700; line-height: 1.3; }
+.kpi-sub { font-size: 11px; color: #616061; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.kpi-alerta .kpi-valor { color: #854f0b; }
+.kpi-estourado .kpi-valor { color: #a32d2d; }
+
+.area-canal { display: flex; flex: 1; min-height: 0; }
+.area-canal > .canal { min-width: 0; }
+.trajetoria { width: 280px; flex: none; border-left: 1px solid var(--borda); padding: 10px 12px; overflow-y: auto; background: #fbfbfb; font-size: 13px; }
+.trajetoria header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.trajetoria h3 { font-size: 12px; color: #616061; margin: 12px 0 4px; font-weight: 600; }
+.trajetoria .fechar { background: none; border: none; font-size: 18px; cursor: pointer; color: #616061; }
+.trajetoria-fechada { writing-mode: vertical-rl; border: none; border-left: 1px solid var(--borda); background: #fbfbfb; cursor: pointer; padding: 12px 4px; font-size: 12px; color: #616061; }
+.rodada { background: #fff; border: 1px solid #e8e8e8; border-radius: 8px; padding: 6px 8px; margin-bottom: 6px; }
+.rodada-topo { display: flex; gap: 6px; align-items: flex-start; background: none; border: none; padding: 0; cursor: pointer; text-align: left; width: 100%; font: inherit; color: inherit; }
+.rodada-titulo { font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rodada-rodape { font-size: 11px; color: #616061; margin-top: 4px; }
+.passos { list-style: none; margin: 6px 0 0; padding: 0; }
+.passo { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 6px; align-items: start; padding: 3px 0; border-top: 1px dashed #eee; }
+.passo-corpo { display: flex; flex-direction: column; min-width: 0; }
+.passo-rotulo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.passo-detalhe { font-size: 11px; color: #616061; }
+.passo-num { font-size: 11px; color: #616061; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.passo-rodando .passo-rotulo { color: #185fa5; }
+.st { width: 14px; height: 14px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; flex: none; margin-top: 2px; }
+.st-ok { background: #eaf3de; color: #3b6d11; }
+.st-erro { background: #fcebeb; color: #a32d2d; font-weight: 700; }
+.st-rodando { border: 2px solid #b5d4f4; border-top-color: #185fa5; animation: girar 0.8s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .st-rodando { animation: none; } }
+
+.painel-dash .indicadores { padding: 0; border: none; margin-bottom: 16px; }
+.dash-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; }
+.dash-bloco h3 { margin-top: 0; }
+.agentes-hoje { list-style: none; padding: 0; margin: 0 0 8px; }
+.agentes-hoje li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid #eee; }
+.ag-num { font-size: 12px; color: #616061; font-variant-numeric: tabular-nums; }
+.rodada-conversa small { color: #616061; font-size: 11px; }
+.link { background: none; border: none; color: var(--acento); cursor: pointer; padding: 0; font: inherit; font-size: 13px; }
+
+@media (max-width: 1100px) {
+  .trajetoria { display: none; }
+  .trajetoria-fechada { display: none; }
+  .indicadores { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .indicadores .kpi:nth-child(n + 4) { display: none; }
+  .dash-grid { grid-template-columns: 1fr; }
+}
+.painel .kpi { background: #f6f6f6; color: inherit; font-weight: 400; padding: 6px 10px; min-height: 0; }
+.painel .kpi:hover { background: #eeeeee; }
+.painel .kpi-valor { font-weight: 700; }
+.painel .rodada-topo, .painel .link { background: none; color: inherit; font-weight: 400; padding: 0; min-height: 0; }
+.painel .rodada-titulo { font-weight: 600; }
+.painel .link { color: var(--acento); font-weight: 600; }

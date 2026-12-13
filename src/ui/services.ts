@@ -11,6 +11,7 @@ import { loadCustomAgents, mergeCustom } from "../core/customAgents";
 import type { GroupDeps } from "../core/group";
 import type { WebSearch } from "../core/fontes";
 import { createWebSearch } from "../adapters/webSearch";
+import { Atividades } from "../core/atividade";
 
 export interface Services extends GroupDeps {
   client: ClaudeClient;
@@ -22,6 +23,7 @@ export interface Services extends GroupDeps {
   config: Config;
   /** Busca na web (Parallel Search). null: sem conector, o botão some. */
   web: WebSearch | null;
+  atividades: Atividades;
 }
 
 export async function createServices(): Promise<Services> {
@@ -33,7 +35,13 @@ export async function createServices(): Promise<Services> {
   const custom = await loadCustomAgents(storage).catch(() => []);
   const mesclado = mergeCustom(agents, groups, custom);
   const config = await loadConfig(storage).catch(() => ({ metaDiaria: 20000, pausarNaMeta: false }));
-  const services: Services = { client, storage, log, images, config, web: null, agents: mesclado.agents, groups: mesclado.groups, memory: new MemoryStore(storage), metered: createMeteredClient(client, log) };
+  const atividades = new Atividades();
+  const nome = (id: string) => mesclado.agents.get(id)?.nome ?? ({ memoria: "Memória", visao: "Visão" } as Record<string, string>)[id] ?? id;
+  const services: Services = {
+    client, storage, log, images, config, web: null, atividades,
+    agents: mesclado.agents, groups: mesclado.groups, memory: new MemoryStore(storage),
+    metered: createMeteredClient(client, log, { atividades, nome }),
+  };
   // Não bloqueia a abertura do app: o botão aparece quando o conector responder.
   void createWebSearch()
     .then((w) => {
@@ -67,4 +75,17 @@ export async function recarregarAgentes(services: Services): Promise<void> {
   for (const [k, v] of r.agents) services.agents.set(k, v);
   services.groups.clear();
   for (const [k, v] of r.groups) services.groups.set(k, v);
+}
+
+/** Executa uma ação como uma "rodada" do painel ao vivo (0 tokens: só eventos locais). */
+export async function emRodada<T>(services: Services, conversa: string, titulo: string, fn: () => Promise<T>): Promise<T> {
+  const id = services.atividades.iniciar(conversa, titulo);
+  try {
+    const r = await fn();
+    services.atividades.finalizar(id, "ok");
+    return r;
+  } catch (e) {
+    services.atividades.finalizar(id, "erro");
+    throw e;
+  }
 }
