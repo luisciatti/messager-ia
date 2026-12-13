@@ -10,12 +10,19 @@ import { createServices, metaHoje, type Services } from "./services";
 import { TokensPanel } from "./TokensPanel";
 import { Painel } from "./Painel";
 import { Indicadores } from "./Indicadores";
+import { aplicarTema, temaSalvo, type Tema } from "./tema";
 
 export function App() {
   const [services, setServices] = useState<Services | null>(null);
   const [selecionado, setSelecionado] = useState("grupo:cloud");
   const [menuAberto, setMenuAberto] = useState(false);
   const [tick, setTick] = useState(0);
+  const [tema, setTema] = useState<Tema>(temaSalvo);
+  const trocarTema = () => {
+    const t: Tema = tema === "escuro" ? "claro" : "escuro";
+    aplicarTema(t);
+    setTema(t);
+  };
 
   useEffect(() => {
     createServices().then(setServices);
@@ -76,7 +83,12 @@ export function App() {
     <div className={`app ${menuAberto ? "menu-aberto" : ""}`}>
       <aside className="lateral">
         <header className="espaco">
-          <strong>Messager de IA</strong>
+          <div className="espaco-topo">
+            <strong>Messager de IA</strong>
+            <button className="tema-botao" onClick={trocarTema} aria-label={tema === "escuro" ? "Usar tema claro" : "Usar tema escuro"} title={tema === "escuro" ? "Tema claro" : "Tema escuro"}>
+              {tema === "escuro" ? "☀" : "☾"}
+            </button>
+          </div>
           <small>
             <span className={`ponto ${mock ? "ponto-mock" : ""}`} /> {mock ? "Modo simulado" : "Claude conectado"}
           </small>
