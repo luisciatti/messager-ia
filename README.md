@@ -45,6 +45,11 @@ npm run build      # gera dist/ para publicar no artifact
   local (0 tokens) acha até 3 neurônios e os vizinhos ligados a eles, com teto de ~300 tokens.
   Cada resposta mostra quais neurônios usou e quais salvou. Notas e docs antigos viram
   neurônios na primeira carga.
+- **Painel ao vivo** (`src/core/atividade.ts`, 0 tokens): ao lado do chat, cada pergunta
+  mostra a trajetória (buscar no cérebro, moderador, quem respondeu, síntese, compactação,
+  guardar no cérebro, busca na web), com tokens e tempo de cada passo. No topo ficam os
+  indicadores medidos: tokens hoje e meta, chamadas, tempo médio, aprovação 👍 e tamanho
+  do cérebro. A aba Painel junta os agentes do dia e as últimas rodadas.
 - **Uso de tokens**: consumo estimado por agente, motivo e conversa (hoje / 7 dias).
 - **🔎 Verificar na web**: sob demanda, busca no conector Parallel Search do usuário
   (capacidade `mcp` do artifact), recorta 3 fontes (~600 caracteres cada) e revisa a
