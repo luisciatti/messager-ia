@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NUCLEO_MAX_TOKENS, nucleoTokens, type Memoria } from "../core/memory";
 import type { Services } from "./services";
+import { estatisticas, rankear, removerNeuronio, vizinhos, type Cerebro } from "../core/cerebro";
 
 const data = (ms: number) => new Date(ms).toLocaleDateString("pt-BR");
 
@@ -8,11 +9,19 @@ export function MemoryPanel({ services }: { services: Services }) {
   const [mem, setMem] = useState<Memoria | null>(null);
   const [nucleo, setNucleo] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const [cerebro, setCerebro] = useState<Cerebro | null>(null);
+  const [filtro, setFiltro] = useState("");
 
   async function recarregar() {
-    const m = await services.memory.load();
+    const [m, c] = await Promise.all([services.memory.load(), services.memory.loadCerebro()]);
     setMem(m);
+    setCerebro(c);
     setNucleo(m.nucleo.join("\n"));
+  }
+
+  async function removerN(id: string) {
+    await services.memory.atualizarCerebro((c) => ({ cerebro: removerNeuronio(c, id) }));
+    await recarregar();
   }
 
   useEffect(() => {
@@ -37,7 +46,7 @@ export function MemoryPanel({ services }: { services: Services }) {
 
   return (
     <section className="painel">
-      <h2>Memória</h2>
+      <h2>Cérebro e memória</h2>
 
       <h3>Núcleo do ambiente</h3>
       <p className="ajuda">
@@ -53,27 +62,7 @@ export function MemoryPanel({ services }: { services: Services }) {
       </div>
       {msg && <p className="ajuda">{msg}</p>}
 
-      <h3>Notas ({mem.notas.length})</h3>
-      <p className="ajuda">
-        Fatos e decisões extraídos quando você usa <code>/clear</code> ou quando a conversa fica longa. Só entram no prompt
-        quando a pergunta tem a ver (busca local, 0 tokens).
-      </p>
-      {mem.notas.length === 0 && <p className="ajuda">Nenhuma ainda.</p>}
-      <ul className="itens">
-        {[...mem.notas].reverse().map((n) => (
-          <li key={n.id}>
-            <span>{n.texto}</span>
-            <small>{n.agentId} · {data(n.criadaEm)}</small>
-            <button
-              className="remover"
-              aria-label="Remover nota"
-              onClick={() => void services.memory.removeNota(n.id).then(recarregar)}
-            >
-              ×
-            </button>
-          </li>
-        ))}
-      </ul>
+      <CerebroLista cerebro={cerebro} filtro={filtro} setFiltro={setFiltro} remover={(id) => void removerN(id)} />
 
       <h3>Respostas fixadas ({mem.fixadas.length})</h3>
       <p className="ajuda">Oferecidas para reaproveitar quando você pergunta algo parecido (0 tokens).</p>
@@ -94,5 +83,47 @@ export function MemoryPanel({ services }: { services: Services }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+const TIPO_ROTULO: Record<string, string> = {
+  ambiente: "ambiente", decisao: "decisão", problema: "problema", conceito: "conceito", aprendido: "aprendido", doc: "doc", nota: "nota",
+};
+
+function CerebroLista({ cerebro, filtro, setFiltro, remover }: { cerebro: Cerebro | null; filtro: string; setFiltro: (s: string) => void; remover: (id: string) => void }) {
+  if (!cerebro) return null;
+  const st = estatisticas(cerebro);
+  const lista = filtro.trim()
+    ? rankear(cerebro, filtro).map((x) => x.n)
+    : [...cerebro.neuronios].sort((a, b) => b.atualizadoEm - a.atualizadoEm);
+  return (
+    <>
+      <h3>Cérebro ({st.neuronios} neurônios · {st.ligacoes} ligações)</h3>
+      <p className="ajuda">
+        Cresce sozinho quando você usa <code>/clear</code> ou quando a conversa fica longa, sem chamada extra. Em cada
+        pergunta, uma busca local (0 tokens) escolhe os neurônios relevantes e os vizinhos ligados a eles. No máximo ~300
+        tokens entram no prompt.
+      </p>
+      <input className="filtro" placeholder="Buscar no cérebro" value={filtro} onChange={(e) => setFiltro(e.target.value)} />
+      {lista.length === 0 && <p className="ajuda">{filtro ? "Nada encontrado." : "Vazio por enquanto. Converse e use /clear ao fechar um assunto."}</p>}
+      <ul className="itens neuronios">
+        {lista.slice(0, 100).map((n) => {
+          const viz = vizinhos(cerebro, n.id);
+          return (
+            <li key={n.id}>
+              <span>
+                <span className={`tipo tipo-${n.tipo}`}>{TIPO_ROTULO[n.tipo]}</span> <strong>{n.nome}</strong>
+                {n.resumo && <> · {n.resumo}</>}
+              </span>
+              <small>
+                {viz.length ? `ligado a ${viz.slice(0, 3).map((v) => v.n.nome).join(", ")}${viz.length > 3 ? ` +${viz.length - 3}` : ""}` : "solto"}
+                {" · "}usado {n.usos}x · {data(n.atualizadoEm)}
+              </small>
+              <button className="remover" aria-label={`Remover ${n.nome}`} onClick={() => remover(n.id)}>×</button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }

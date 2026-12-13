@@ -284,3 +284,18 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid var(--acento);
 .fonte-n { color: #616061; font-variant-numeric: tabular-nums; }
 .refazer.destaque { background: #e8f1f8; padding: 2px 8px; border-radius: 10px; }
 .refazer + .refazer { margin-left: 12px; }
+
+/* Cérebro: chips por resposta */
+.chips-cerebro { margin-top: 4px; }
+.chips-cerebro > button { background: none; border: none; padding: 0; cursor: pointer; display: inline-flex; gap: 6px; }
+.chip { font-size: 11px; padding: 1px 8px; border-radius: 10px; }
+.chip-usou { background: #eeedfe; color: #3c3489; }
+.chip-salvou { background: #e1f5ee; color: #085041; }
+.chips-lista { list-style: none; margin: 4px 0 0; padding: 4px 8px; font-size: 12px; color: #616061; border-left: 2px solid #afa9ec; }
+.filtro { width: 100%; margin: 4px 0 8px; padding: 6px 8px; border: 1px solid #ddd; border-radius: 6px; font: inherit; }
+.tipo { font-size: 11px; padding: 0 6px; border-radius: 8px; background: #efefef; color: #444; }
+.tipo-ambiente { background: #e1f5ee; color: #085041; }
+.tipo-decisao { background: #eeedfe; color: #3c3489; }
+.tipo-problema { background: #faece7; color: #712b13; }
+.tipo-aprendido { background: #faeeda; color: #633806; }
+.tipo-doc { background: #e6f1fb; color: #0c447c; }

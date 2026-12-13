@@ -33,6 +33,7 @@ export interface Row {
   /** Pergunta sobre algo que muda (preço, versão, limite…): botão em destaque. */
   verificarDestaque?: boolean;
   fontes?: { url: string; titulo: string; data?: string }[];
+  cerebro?: { usados: string[]; salvos?: string[] };
 }
 
 const hora = (ms: number) => new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -101,6 +102,25 @@ function Fontes({ fontes }: { fontes: NonNullable<Row["fontes"]> }) {
   );
 }
 
+function ChipsCerebro({ c }: { c: NonNullable<Row["cerebro"]> }) {
+  const [aberto, setAberto] = useState(false);
+  const salvos = c.salvos ?? [];
+  return (
+    <div className="chips-cerebro">
+      <button onClick={() => setAberto((a) => !a)} aria-expanded={aberto} title="Ver quais neurônios">
+        {c.usados.length > 0 && <span className="chip chip-usou">usou {c.usados.length} neurônio{c.usados.length > 1 ? "s" : ""}</span>}
+        {salvos.length > 0 && <span className="chip chip-salvou">+{salvos.length} salvo{salvos.length > 1 ? "s" : ""}</span>}
+      </button>
+      {aberto && (
+        <ul className="chips-lista">
+          {c.usados.map((n) => <li key={`u-${n}`}>🧠 {n}</li>)}
+          {salvos.map((n) => <li key={`s-${n}`}>✚ {n}</li>)}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function MessageList({
   rows,
   vazio,
@@ -160,6 +180,7 @@ export function MessageList({
                 )}
                 {r.texto && <Markdown texto={r.texto} />}
                 {r.fontes && r.fontes.length > 0 && <Fontes fontes={r.fontes} />}
+                {r.cerebro && (r.cerebro.usados.length > 0 || (r.cerebro.salvos?.length ?? 0) > 0) && <ChipsCerebro c={r.cerebro} />}
                 {r.thread && r.thread.length > 0 && <Thread itens={r.thread} />}
                 {r.onVerificar && (
                   <button

@@ -94,8 +94,12 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
       setConv(r.conversa);
       setDiagrama(false);
       if (img) URL.revokeObjectURL(img.previewUrl);
-      const usou = [r.notasUsadas ? `${r.notasUsadas} nota(s)` : "", ...r.docsUsados.map((d) => `doc "${d}"`)].filter(Boolean);
-      if (usou.length) setAviso(`Consultou a memória: ${usou.join(", ")}.`);
+      const partes = [
+        r.neuroniosUsados.length ? `usou ${r.neuroniosUsados.length} neurônio(s)` : "",
+        ...r.docsUsados.map((d) => `doc "${d}"`),
+        r.salvos.length ? `+${r.salvos.length} neurônio(s) salvo(s)` : "",
+      ].filter(Boolean);
+      if (partes.length) setAviso(`Cérebro: ${partes.join(", ")}.`);
     } catch (e) {
       setTexto(t);
       setAnexo(img);
@@ -176,6 +180,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
         feedback: m.feedback,
         leve: !deUsuario && m.tier === "quick",
         fontes: m.fontes,
+        cerebro: m.cerebro,
       };
       if (!deUsuario && !m.reaproveitada) {
         row.onVoto = async (v) => setConv(await votar(services.storage, directKey(agent.id), conv, i, v));

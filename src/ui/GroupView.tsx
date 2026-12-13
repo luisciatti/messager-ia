@@ -170,6 +170,7 @@ export function GroupView({ services, group }: { services: Services; group: Grou
         feedback: m.feedback,
         leve: !deUsuario && m.tier === "quick",
         fontes: m.fontes,
+        cerebro: m.cerebro,
         onVoto: deUsuario ? undefined : async (v) => setConv(await votar(services.storage, groupKey(group.id), conv, i, v)),
       });
       pend = [];
