@@ -10,7 +10,7 @@
 
 import { buildSystemPrompt, DIAGRAM_RULE, IMAGE_ONLY_TEXT, type AgentDef } from "./agents";
 import { BudgetTracker, COMPACTION_BUDGET, GROUP_BUDGET, GROUP_IMAGE_BUDGET } from "./budget";
-import { loadConversation, maybeCompact, systemWithMemory, type ChatDeps, type SendOptions } from "./chat";
+import { anotarSalvos, comMemoria, loadConversation, maybeCompact, selecionarMemoria, type ChatDeps, type SendOptions } from "./chat";
 import { appendMessages, buildContext, type Conversation, type StoredMessage } from "./conversation";
 import type { GroupDef } from "./groups";
 import { estimateRequestTokens } from "./metered";
@@ -121,13 +121,14 @@ export async function sendGroup(
   const sozinho = falantes.length === 1;
   const contexto = buildContext(conv, texto);
   const reqs = [];
+  const memoria = await selecionarMemoria(deps, texto); // 1 busca para todos os falantes
   for (const id of falantes) {
     const agent = deps.agents.get(id)!;
     // sozinho: responde direto ao usuário em linguagem normal (sem síntese)
     const base = sozinho
       ? buildSystemPrompt(agent, "direto")
       : buildSystemPrompt(agent, "grupo");
-    const { system } = await systemWithMemory(deps, base + (sozinho && opts.diagrama ? `\n${DIAGRAM_RULE}` : ""), texto);
+    const system = comMemoria(base + (sozinho && opts.diagrama ? `\n${DIAGRAM_RULE}` : ""), memoria);
     reqs.push({
       id,
       req: {
@@ -193,8 +194,11 @@ export async function sendGroup(
     sintetizou = true;
   }
 
+  const final = novas.at(-1);
+  if (final && final.role === "assistant" && memoria.neuroniosUsados.length) final.cerebro = { usados: memoria.neuroniosUsados.map((n) => n.nome) };
   conv = appendMessages(conv, ...novas);
-  const c = await maybeCompact(deps, conv, SYNTH_ID, new BudgetTracker(COMPACTION_BUDGET), groupId);
+  const c0 = await maybeCompact(deps, conv, SYNTH_ID, new BudgetTracker(COMPACTION_BUDGET), groupId);
+  const c = { ...c0, conv: anotarSalvos(c0.conv, c0.criados) };
   await deps.storage.set(key, c.conv);
   return { conversa: c.conv, falantes: reqs.map((r) => r.id), viaMencao, sintetizou };
 }

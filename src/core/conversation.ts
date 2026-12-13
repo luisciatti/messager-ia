@@ -9,6 +9,7 @@
 
 import type { AskRequest, ChatMessage, ModelTier } from "../adapters/claude";
 import type { ImagemSalva } from "./images";
+import { parseExtracao, regraExtracao, type Extracao } from "./cerebro";
 
 export const KEEP_LAST = 6;
 export const COMPACT_AT = 14;
@@ -37,6 +38,8 @@ export interface StoredMessage {
   interna?: boolean;
   /** Resposta revisada com fontes da web (só metadados; os trechos não ficam salvos). */
   fontes?: { url: string; titulo: string; data?: string }[];
+  /** Cérebro nesta resposta: neurônios que entraram no contexto e os que foram criados. */
+  cerebro?: { usados: string[]; salvos?: string[] };
 }
 
 export interface Conversation {
@@ -99,7 +102,7 @@ function compactionCut(conv: Conversation): number {
   return idx[idx.length - KEEP_LAST] ?? conv.mensagens.length;
 }
 
-export function compactionRequest(conv: Conversation): AskRequest {
+export function compactionRequest(conv: Conversation, existentes: (trecho: string) => string[] = () => []): AskRequest {
   const end = compactionCut(conv);
   const trecho = conv.mensagens
     .slice(conv.compactadoAte, end)
@@ -108,11 +111,11 @@ export function compactionRequest(conv: Conversation): AskRequest {
     .join("\n");
   const anterior = conv.resumo ? `Resumo anterior:\n${conv.resumo}\n\n` : "";
   return {
-    // Mesma chamada resume E extrai notas para a memória: sem chamada extra.
+    // Mesma chamada resume E alimenta o cérebro: sem chamada extra.
     system: [
       `Resuma a conversa em até ${SUMMARY_MAX_WORDS} palavras: fatos, decisões, números e pendências.`,
-      "Extraia até 3 notas duráveis (fato do ambiente ou decisão), até 20 palavras cada; [] se nada.",
-      'Responda só JSON: {"resumo":"...","notas":["..."]}',
+      regraExtracao(existentes(trecho)),
+      'Responda só JSON: {"resumo":"...","neuronios":[...],"ligacoes":[...]}',
     ].join("\n"),
     messages: [{ role: "user", content: `${anterior}Novas mensagens:\n${trecho}` }],
     modelTier: "quick",
@@ -121,7 +124,7 @@ export function compactionRequest(conv: Conversation): AskRequest {
 
 export interface CompactionResult {
   resumo: string;
-  notas: string[];
+  extracao: Extracao;
 }
 
 /** Aceita JSON (com ou sem texto em volta); se falhar, usa o texto como resumo. */
@@ -129,16 +132,13 @@ export function parseCompaction(text: string): CompactionResult {
   const m = text.match(/\{[\s\S]*\}/);
   if (m) {
     try {
-      const j = JSON.parse(m[0]) as { resumo?: unknown; notas?: unknown };
-      if (typeof j.resumo === "string") {
-        const notas = Array.isArray(j.notas) ? j.notas.filter((n): n is string => typeof n === "string").slice(0, 3) : [];
-        return { resumo: j.resumo, notas };
-      }
+      const j = JSON.parse(m[0]) as Record<string, unknown>;
+      if (typeof j.resumo === "string") return { resumo: j.resumo, extracao: parseExtracao(j) };
     } catch {
       /* cai no fallback */
     }
   }
-  return { resumo: text, notas: [] };
+  return { resumo: text, extracao: { neuronios: [], ligacoes: [] } };
 }
 
 export function applyCompaction(conv: Conversation, resumo: string): Conversation {

@@ -81,7 +81,7 @@ export function App() {
 
         <nav>
           <button className={item("memoria")} onClick={() => ir("memoria")}>
-            <IconMemory /> Memória
+            <IconMemory /> Cérebro
           </button>
           <button className={item("docs")} onClick={() => ir("docs")}>
             <IconDoc /> Docs
