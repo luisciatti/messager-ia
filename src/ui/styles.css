@@ -2,55 +2,59 @@
 VOICE   ferramenta de trabalho, calma e densa como um chat de equipe
 IDEA    workspace estilo Slack: canais (#grupos) e mensagens diretas (agentes)
 PICTURE a própria conversa: mensagens em linhas, avatares quadrados, threads
-COLOUR  azul-noite (lateral e tema escuro padrão), cartões elevados, acento azul/ciano
-TYPE    Inter (Google Fonts) com fallback do sistema
-LAYOUT  lateral fixa 260px + canal; no celular a lateral vira gaveta
+COLOUR  Dark/Light Modern (VS Code): cinzas neutros, acento azul, barra de status fina
+TYPE    fonte do sistema (Segoe UI no Windows), como o VS Code; logs em monoespaçada
+LAYOUT  barra de atividades + lateral + abas (até 2 grupos) + painel inferior + barra de status
 */
 :root {
   color-scheme: light dark;
-  /* lateral: azul-noite nos dois temas (estilo painel de operação) */
-  --lateral: light-dark(#0f1b33, #070d19);
-  --lateral-texto: #b9c6dd;
-  --lateral-forte: #ffffff;
-  --lateral-hover: #ffffff14;
-  --lateral-ativo: light-dark(#1d6fe0, #1b3f78);
-  --acento: light-dark(#1d6fe0, #4ea8ff);
-  --acento-bg: light-dark(#e8f1fd, #12294a);
+  /* inspirado nos temas Dark Modern / Light Modern do VS Code */
+  --lateral: light-dark(#f8f8f8, #181818);
+  --lateral-texto: light-dark(#3b3b3b, #cccccc);
+  --lateral-forte: light-dark(#1f1f1f, #ffffff);
+  --lateral-hover: light-dark(#0000000d, #ffffff12);
+  --lateral-ativo: light-dark(#e4e6f1, #37373d);
+  --barra-atividade: light-dark(#f8f8f8, #181818);
+  --acento: light-dark(#005fb8, #4daafc);
+  --acento-forte: light-dark(#005fb8, #0078d4);
+  --acento-bg: light-dark(#e6f0fa, #04395e);
   --ciano: light-dark(#0e8fa6, #38d6f0);
-  --botao: light-dark(#1d6fe0, #2f7de0);
-  --fundo: light-dark(#ffffff, #0b1220);
-  --fundo-2: light-dark(#f5f7fb, #111a2e);
-  --cartao: light-dark(#ffffff, #111b30);
-  --cartao-2: light-dark(#f4f6fb, #15213a);
-  --borda: light-dark(#e3e7ef, #1f2c47);
-  --borda-forte: light-dark(#cdd4e1, #2e4068);
-  --texto: light-dark(#152036, #e6edf7);
-  --sutil: light-dark(#5b6782, #8d9cb8);
-  --hover: light-dark(#f2f5fa, #14203a);
-  --brilho: light-dark(#1d6fe014, #4ea8ff2e);
-  --aviso-bg: light-dark(#fff6d8, #2a2414);
-  --erro-bg: light-dark(#fde8e8, #3a1a20);
-  --erro: light-dark(#a3141c, #ff9a9a);
-  --verde: light-dark(#16a36a, #34d399);
-  --amarelo: light-dark(#a86a12, #fbbf24);
-  --vermelho: light-dark(#c53030, #f87171);
-  --ok-bg: light-dark(#e6f6ee, #11352a);
-  --err-bg: light-dark(#fcebeb, #3a1a20);
-  /* tipos de neurônio (fundo / texto) */
-  --t-ambiente-bg: light-dark(#e1f5ee, #0f3a2f); --t-ambiente: light-dark(#085041, #6ee7c4);
-  --t-decisao-bg: light-dark(#eeedfe, #27245a); --t-decisao: light-dark(#3c3489, #b8b2ff);
-  --t-problema-bg: light-dark(#faece7, #45201a); --t-problema: light-dark(#712b13, #ffab91);
-  --t-aprendido-bg: light-dark(#faeeda, #3d2c0e); --t-aprendido: light-dark(#633806, #fcd38a);
-  --t-doc-bg: light-dark(#e6f1fb, #10294a); --t-doc: light-dark(#0c447c, #93c5fd);
-  --t-outro-bg: light-dark(#eef0f4, #1c2840); --t-outro: light-dark(#3f4a60, #c3cee2);
-  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --botao: light-dark(#005fb8, #0078d4);
+  --fundo: light-dark(#ffffff, #1f1f1f);
+  --fundo-2: light-dark(#f8f8f8, #181818);
+  --cartao: light-dark(#ffffff, #252526);
+  --cartao-2: light-dark(#f3f3f3, #2a2a2b);
+  --entrada: light-dark(#ffffff, #313131);
+  --borda: light-dark(#e5e5e5, #2b2b2b);
+  --borda-forte: light-dark(#cecece, #3c3c3c);
+  --texto: light-dark(#3b3b3b, #cccccc);
+  --sutil: light-dark(#6e7681, #9d9d9d);
+  --hover: light-dark(#f2f2f2, #2a2d2e);
+  --brilho: light-dark(#005fb81f, #0078d440);
+  --aviso-bg: light-dark(#fff4ce, #3a3217);
+  --erro-bg: light-dark(#fde7e9, #3b1c1f);
+  --erro: light-dark(#c72e0f, #f48771);
+  --verde: light-dark(#2ea043, #4ec9b0);
+  --amarelo: light-dark(#9a6700, #cca700);
+  --vermelho: light-dark(#c72e0f, #f48771);
+  --ok-bg: light-dark(#e6f4ea, #1d3a2a);
+  --err-bg: light-dark(#fde7e9, #3b1c1f);
+  --status: light-dark(#f8f8f8, #181818);
+  --status-texto: light-dark(#3b3b3b, #cccccc);
+  --t-ambiente-bg: light-dark(#e1f5ee, #173d33); --t-ambiente: light-dark(#0b6e55, #4ec9b0);
+  --t-decisao-bg: light-dark(#eeedfe, #2d2b55); --t-decisao: light-dark(#5a4bc4, #c586c0);
+  --t-problema-bg: light-dark(#fbeae6, #4a2620); --t-problema: light-dark(#a1341a, #f48771);
+  --t-aprendido-bg: light-dark(#fbf0db, #44391a); --t-aprendido: light-dark(#8a5b00, #dcdcaa);
+  --t-doc-bg: light-dark(#e6f0fa, #10304f); --t-doc: light-dark(#005fb8, #9cdcfe);
+  --t-outro-bg: light-dark(#eeeeee, #2f2f2f); --t-outro: light-dark(#555555, #bbbbbb);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Ubuntu, sans-serif;
   color: var(--texto);
   background: var(--fundo);
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
-body { margin: 0; font-size: 15px; line-height: 1.46; background: var(--fundo); color: var(--texto); }
+body { margin: 0; font-size: 14px; line-height: 1.46; background: var(--fundo); color: var(--texto); }
 button { font: inherit; color: inherit; }
 button:focus-visible, textarea:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
 .carregando { padding: 24px; }
@@ -419,3 +423,136 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid var(--acento);
 .grafo-acoes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
 .grafo-acoes select { flex: 1; min-width: 120px; height: 36px; border: 1px solid var(--borda); border-radius: 6px; background: var(--fundo); color: var(--texto); font: inherit; font-size: 13px; }
 @media (max-width: 760px) { .grafo-detalhe { left: 12px; right: 12px; width: auto; top: auto; bottom: 12px; max-height: 55%; } }
+
+
+/* ===================== Workbench estilo VS Code ===================== */
+.vs-app { display: grid; grid-template-columns: 48px 250px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 22px; height: 100vh; overflow: hidden; background: var(--fundo); }
+.vs-app.sem-lateral { grid-template-columns: 48px minmax(0, 1fr); }
+.vs-atividade { grid-row: 1; background: var(--barra-atividade); border-right: 1px solid var(--borda); display: flex; flex-direction: column; align-items: center; padding-top: 4px; }
+.vs-ab { all: unset; width: 48px; height: 48px; display: grid; place-items: center; color: var(--sutil); cursor: pointer; position: relative; }
+.vs-ab svg { width: 22px; height: 22px; }
+.vs-ab:hover { color: var(--lateral-forte); }
+.vs-ab.ativo { color: var(--lateral-forte); }
+.vs-ab.ativo::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--acento-forte); }
+.vs-ab:focus-visible { outline: 1px solid var(--acento-forte); outline-offset: -1px; }
+.vs-ab-espaco { flex: 1; }
+.vs-lateral { grid-row: 1; background: var(--lateral); color: var(--lateral-texto); border-right: 1px solid var(--borda); overflow-y: auto; font-size: 13px; min-height: 0; }
+.vs-lateral-titulo { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; padding: 10px 20px 8px; color: var(--lateral-texto); }
+.vs-secao-titulo { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 2px; padding: 3px 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; cursor: pointer; color: var(--lateral-forte); }
+.vs-secao-titulo svg, .vs-item svg { width: 14px; height: 14px; flex: none; }
+.vs-secao-corpo { padding-bottom: 6px; }
+.vs-item { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px 0 16px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--lateral-texto); }
+.vs-item:hover { background: var(--lateral-hover); }
+.vs-item.ativo { background: var(--lateral-ativo); color: var(--lateral-forte); }
+.vs-item:focus-visible { outline: 1px solid var(--acento-forte); outline-offset: -1px; }
+.vs-folha { padding-left: 40px; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 22px; }
+.vs-contagem { margin-left: auto; font-size: 11px; color: var(--sutil); }
+.vs-vazio { color: var(--sutil); font-size: 12px; padding: 4px 20px; margin: 0; }
+.vs-busca { padding: 0 12px 8px; }
+.vs-busca input { width: 100%; height: 26px; padding: 0 6px; background: var(--entrada); border: 1px solid var(--borda-forte); color: var(--texto); font: inherit; font-size: 13px; border-radius: 2px; }
+.vs-busca input:focus { outline: 1px solid var(--acento-forte); border-color: var(--acento-forte); }
+.vs-resultado { height: auto; align-items: flex-start; padding: 4px 12px; white-space: normal; }
+.vs-resultado .bolinha { margin-top: 5px; flex: none; }
+.vs-resultado strong { display: block; font-weight: 600; }
+.vs-resultado small { display: block; color: var(--sutil); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.vs-editor { grid-row: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
+.vs-menu { display: none; }
+.vs-grupos { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.vs-grupos.dividido { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.vs-grupo { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.vs-grupos.dividido .vs-grupo + .vs-grupo { border-left: 1px solid var(--borda); }
+.vs-abas { display: flex; align-items: stretch; height: 35px; background: var(--fundo-2); border-bottom: 1px solid var(--borda); overflow-x: auto; flex: none; scrollbar-width: thin; }
+.vs-aba { display: flex; align-items: center; border-right: 1px solid var(--borda); background: var(--fundo-2); color: var(--sutil); position: relative; flex: none; max-width: 200px; }
+.vs-aba.ativa { background: var(--fundo); color: var(--lateral-forte); }
+.vs-grupo.foco .vs-aba.ativa::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--acento-forte); }
+.vs-aba-nome { all: unset; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 12px; height: 100%; cursor: pointer; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-aba-nome svg { width: 14px; height: 14px; flex: none; }
+.vs-aba-fechar { all: unset; width: 20px; height: 20px; margin-right: 6px; display: grid; place-items: center; border-radius: 4px; cursor: pointer; visibility: hidden; color: var(--sutil); }
+.vs-aba-fechar svg { width: 12px; height: 12px; }
+.vs-aba.ativa .vs-aba-fechar, .vs-aba:hover .vs-aba-fechar { visibility: visible; }
+.vs-aba-fechar:hover { background: var(--lateral-hover); color: var(--lateral-forte); }
+.vs-aba-nome:focus-visible, .vs-aba-fechar:focus-visible, .vs-icone:focus-visible { outline: 1px solid var(--acento-forte); outline-offset: -1px; }
+.vs-abas-espaco { flex: 1; }
+.vs-icone { all: unset; width: 28px; display: grid; place-items: center; color: var(--sutil); cursor: pointer; flex: none; }
+.vs-icone:hover, .vs-icone.ligado { color: var(--lateral-forte); }
+.vs-conteudo { flex: 1; display: flex; min-height: 0; min-width: 0; }
+.vs-conteudo > * { flex: 1; min-width: 0; }
+.vs-boas-vindas { display: grid; place-content: center; justify-items: center; gap: 8px; color: var(--sutil); text-align: center; }
+.vs-boas-vindas svg { width: 64px; height: 64px; opacity: 0.4; }
+.vs-boas-vindas h2 { margin: 0; color: var(--texto); font-weight: 400; }
+kbd { font-family: inherit; font-size: 11px; padding: 1px 5px; border: 1px solid var(--borda-forte); border-bottom-width: 2px; border-radius: 3px; background: var(--cartao-2); color: var(--texto); }
+
+/* painel inferior (como o terminal) */
+.vs-painel { height: 190px; flex: none; border-top: 1px solid var(--borda); background: var(--fundo-2); display: flex; flex-direction: column; min-height: 0; }
+.vs-painel-abas { display: flex; align-items: center; gap: 4px; padding: 0 8px 0 12px; height: 32px; flex: none; }
+.vs-painel-abas > button[role="tab"] { all: unset; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; padding: 6px 8px 4px; cursor: pointer; color: var(--sutil); border-bottom: 1px solid transparent; }
+.vs-painel-abas > button.ativa { color: var(--lateral-forte); border-bottom-color: var(--acento-forte); }
+.vs-painel-dica { margin-left: 12px; font-size: 12px; color: var(--sutil); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-painel-abas .vs-icone svg { width: 14px; height: 14px; }
+.vs-log { flex: 1; overflow-y: auto; padding: 2px 16px 8px; font-family: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace; font-size: 12px; line-height: 1.55; }
+.vs-log-vazio { padding: 8px 16px; margin: 0; color: var(--sutil); font-size: 12px; }
+.vs-log-rodada { margin-bottom: 6px; }
+.vs-log-cab { color: var(--lateral-forte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-log-hora { color: var(--sutil); }
+.vs-log-conv { color: var(--acento); }
+.vs-log-linha { display: flex; gap: 6px; padding-left: 12px; white-space: nowrap; }
+.vs-log-icone { width: 12px; flex: none; }
+.vs-log-linha.vs-log-ok .vs-log-icone { color: var(--verde); }
+.vs-log-linha.vs-log-erro { color: var(--vermelho); }
+.vs-log-linha.vs-log-rodando { color: var(--acento); }
+.vs-log-det { color: var(--sutil); overflow: hidden; text-overflow: ellipsis; }
+.vs-log-num { margin-left: auto; color: var(--sutil); padding-left: 12px; }
+.vs-log-total { padding-left: 12px; color: var(--sutil); }
+
+/* barra de status */
+.vs-status { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: stretch; background: var(--status); color: var(--status-texto); border-top: 1px solid var(--borda); font-size: 12px; overflow: hidden; }
+.vs-st { all: unset; display: inline-flex; align-items: center; padding: 0 8px; white-space: nowrap; cursor: default; }
+button.vs-st { cursor: pointer; }
+button.vs-st:hover { background: var(--lateral-hover); }
+.vs-st-mock { background: var(--amarelo); color: #1f1f1f; }
+.vs-st-rodando { color: var(--acento); }
+.vs-st-alerta { color: var(--amarelo); }
+.vs-st-estourado { color: var(--vermelho); }
+.vs-st-direita { margin-left: auto; }
+.vs-st:focus-visible { outline: 1px solid var(--acento-forte); outline-offset: -1px; }
+
+/* paleta de comandos */
+.vs-paleta-fundo { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; background: #00000033; }
+.vs-paleta { width: min(600px, 92vw); background: var(--cartao); border: 1px solid var(--borda-forte); border-radius: 6px; box-shadow: 0 8px 30px #00000059; overflow: hidden; }
+.vs-paleta input { width: 100%; box-sizing: border-box; height: 32px; margin: 6px; width: calc(100% - 12px); padding: 0 8px; background: var(--entrada); border: 1px solid var(--acento-forte); border-radius: 2px; color: var(--texto); font: inherit; font-size: 13px; outline: none; }
+.vs-paleta ul { list-style: none; margin: 0; padding: 0 0 6px; max-height: 50vh; overflow-y: auto; }
+.vs-paleta li button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 10px; padding: 3px 12px; height: 26px; cursor: pointer; font-size: 13px; }
+.vs-paleta li button.ativo { background: var(--acento-bg); color: var(--lateral-forte); }
+.vs-cmd-rotulo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-cmd-dica { color: var(--sutil); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.vs-paleta kbd { margin-left: auto; }
+
+/* conteúdo dentro do editor */
+.vs-conteudo .area-canal, .vs-conteudo .canal, .vs-conteudo .painel { min-height: 0; }
+.vs-conteudo .painel { padding: 20px 28px; }
+.vs-conteudo .grafo-area { height: calc(100vh - 35px - 22px - 120px); }
+.vs-app .canal-topo { padding: 8px 20px; }
+.vs-app .canal-titulo h1 { font-size: 15px; font-weight: 600; }
+.vs-app .msg-corpo header strong { font-weight: 700; }
+.vs-app .painel h2 { font-size: 20px; font-weight: 600; }
+.vs-app .faixa button, .vs-app .painel button { border-radius: 2px; }
+.vs-app .composer-caixa { border-radius: 4px; background: var(--entrada); }
+.vs-app .composer-caixa:focus-within { border-color: var(--acento-forte); box-shadow: none; }
+.vs-app .avatar { border-radius: 4px; }
+.vs-app .rodada, .vs-app .kpi, .vs-app .grafo-corpo, .vs-app .grafo-detalhe { border-radius: 4px; }
+
+@media (max-width: 760px) {
+  .vs-app, .vs-app.sem-lateral { grid-template-columns: minmax(0, 1fr); }
+  .vs-atividade, .vs-lateral { position: fixed; top: 0; bottom: 22px; z-index: 20; transform: translateX(-120%); transition: transform 0.2s ease; }
+  .vs-atividade { left: 0; width: 48px; }
+  .vs-lateral { left: 48px; width: 260px; }
+  .menu-aberto .vs-atividade, .menu-aberto .vs-lateral { transform: none; }
+  .vs-menu { display: grid; place-items: center; position: absolute; left: 0; top: 0; width: 35px; height: 35px; z-index: 5; border: none; background: var(--fundo-2); color: var(--texto); }
+  .vs-abas { padding-left: 35px; }
+  .vs-grupos.dividido { grid-template-columns: minmax(0, 1fr); }
+  .vs-grupos.dividido .vs-grupo + .vs-grupo { display: none; }
+  .vs-painel { display: none; }
+  .vs-status .vs-st:not(.vs-st-mock):not(.vs-st-ok):not(.vs-st-alerta):not(.vs-st-estourado) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .vs-atividade, .vs-lateral { transition: none; } }
