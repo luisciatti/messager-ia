@@ -43,7 +43,10 @@ npm run build      # gera dist/ para publicar no artifact
   problema, conceito, aprendido, doc) e ligações entre eles. Cresce na compactação e no
   `/clear`, no mesmo JSON dessas chamadas (sem chamada extra). Em cada pergunta, uma busca
   local (0 tokens) acha até 3 neurônios e os vizinhos ligados a eles, com teto de ~300 tokens.
-  Cada resposta mostra quais neurônios usou e quais salvou. Notas e docs antigos viram
+  Cada resposta mostra quais neurônios usou e quais salvou. Na aba Cérebro, um grafo
+  interativo (Cytoscape, o mesmo que já vem com o Mermaid; carrega só ao abrir a aba)
+  mostra os neurônios por tipo, com busca e filtros. Ao clicar num neurônio, aparecem a
+  vizinhança, as relações e as opções de unir ou remover. Notas e docs antigos viram
   neurônios na primeira carga.
 - **Painel ao vivo** (`src/core/atividade.ts`, 0 tokens): ao lado do chat, cada pergunta
   mostra a trajetória (buscar no cérebro, moderador, quem respondeu, síntese, compactação,

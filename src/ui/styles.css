@@ -392,3 +392,30 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid var(--acento);
 .tema-botao:focus-visible { outline: 2px solid #fff; }
 .espaco-topo { display: flex; align-items: center; gap: 8px; }
 .md-diagrama { background: #ffffff; }
+
+/* Grafo do cérebro */
+.cerebro-topo { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+.abas-seg { display: inline-flex; border: 1px solid var(--borda); border-radius: 8px; padding: 2px; background: var(--fundo-2); }
+.painel .abas-seg button { background: transparent; color: var(--sutil); font-weight: 600; min-height: 30px; padding: 4px 12px; }
+.painel .abas-seg button.ativa { background: var(--cartao); color: var(--texto); box-shadow: 0 0 0 1px var(--borda); }
+.grafo-area { display: flex; flex-direction: column; gap: 8px; height: calc(100vh - 150px); min-height: 420px; }
+.grafo-barra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.grafo-busca { max-width: 260px; margin: 0; }
+.grafo-tipos { display: flex; gap: 6px; flex-wrap: wrap; }
+.painel .tipo-filtro { background: var(--cartao-2); color: var(--sutil); border: 1px solid var(--borda); font-weight: 400; font-size: 12px; min-height: 28px; padding: 2px 10px; border-radius: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.painel .tipo-filtro.ligado { color: var(--texto); border-color: var(--borda-forte); }
+.tipo-filtro:not(.ligado) .bolinha { opacity: 0.3; }
+.bolinha { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.grafo-corpo { position: relative; flex: 1; min-height: 0; border: 1px solid var(--borda); border-radius: 12px; background: radial-gradient(circle at 50% 40%, var(--fundo-2), var(--fundo)); overflow: hidden; }
+.grafo-tela { position: absolute; inset: 0; }
+.grafo-vazio { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--sutil); margin: 0; }
+.grafo-detalhe { position: absolute; top: 12px; right: 12px; width: 300px; max-height: calc(100% - 24px); overflow-y: auto; background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 24px #0000002e; }
+.grafo-detalhe h3 { margin: 6px 0 4px; }
+.grafo-detalhe h4 { margin: 12px 0 4px; font-size: 13px; color: var(--sutil); }
+.grafo-detalhe p { margin: 0 0 6px; font-size: 14px; }
+.grafo-ligacoes { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+.grafo-ligacoes li { padding: 3px 0; }
+.painel .grafo-ligacoes .link { min-height: 0; padding: 0; background: none; color: var(--acento); font-weight: 600; }
+.grafo-acoes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+.grafo-acoes select { flex: 1; min-width: 120px; height: 36px; border: 1px solid var(--borda); border-radius: 6px; background: var(--fundo); color: var(--texto); font: inherit; font-size: 13px; }
+@media (max-width: 760px) { .grafo-detalhe { left: 12px; right: 12px; width: auto; top: auto; bottom: 12px; max-height: 55%; } }
