@@ -13,7 +13,6 @@ import { useTopic } from "./useTopic";
 import { MessageList, type Row, type ThreadItem } from "./MessageList";
 import type { Anexo } from "./prepareImage";
 import { emRodada, bloqueioMeta, type Services } from "./services";
-import { Trajetoria } from "./Trajetoria";
 import { votar } from "../core/feedback";
 import { precisaFontes, SemFontesError, ultimaResposta, verificarNaWeb } from "../core/fontes";
 import { useWeb } from "./useWeb";
@@ -87,6 +86,16 @@ export function GroupView({ services, group }: { services: Services; group: Grou
     setAviso(await emRodada(services, groupKey(group.id), c === "clear" ? "/clear: arquivar e limpar" : "/doc: gerar doc", () => topico.executar(c)));
     setMostrarAntigas(false);
   }
+  // comandos vindos da paleta (Ctrl+K) para esta conversa
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ conversa: string; comando: "clear" | "doc" }>).detail;
+      if (d?.conversa === groupKey(group.id)) void comando(d.comando);
+    };
+    window.addEventListener("messager-comando", on);
+    return () => window.removeEventListener("messager-comando", on);
+  });
+
   const nome = (id: string) => services.agents.get(id)?.nome ?? (id === "sintetizador" ? "Síntese" : id === "visao" ? "Visão" : id);
 
   useEffect(() => {
@@ -282,7 +291,6 @@ export function GroupView({ services, group }: { services: Services; group: Grou
         onComando={(c) => void comando(c)}
       />
     </section>
-    <Trajetoria services={services} conversa={groupKey(group.id)} />
     </div>
   );
 }

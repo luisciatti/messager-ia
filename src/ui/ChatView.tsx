@@ -12,7 +12,6 @@ import { useTopic } from "./useTopic";
 import { MessageList, type Row } from "./MessageList";
 import type { Anexo } from "./prepareImage";
 import { emRodada, bloqueioMeta, recarregarAgentes, type Services } from "./services";
-import { Trajetoria } from "./Trajetoria";
 import { removeCustomAgent } from "../core/customAgents";
 import { votar } from "../core/feedback";
 import { precisaFontes, SemFontesError, ultimaResposta, verificarNaWeb } from "../core/fontes";
@@ -51,6 +50,16 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
     setAviso(await emRodada(services, directKey(agent.id), c === "clear" ? "/clear: arquivar e limpar" : "/doc: gerar doc", () => topico.executar(c)));
     setMostrarAntigas(false);
   }
+  // comandos vindos da paleta (Ctrl+K) para esta conversa
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ conversa: string; comando: "clear" | "doc" }>).detail;
+      if (d?.conversa === directKey(agent.id)) void comando(d.comando);
+    };
+    window.addEventListener("messager-comando", on);
+    return () => window.removeEventListener("messager-comando", on);
+  });
+
 
   useEffect(() => {
     let vivo = true;
@@ -284,7 +293,6 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
         onComando={(c) => void comando(c)}
       />
     </section>
-    <Trajetoria services={services} conversa={directKey(agent.id)} />
     </div>
   );
 }

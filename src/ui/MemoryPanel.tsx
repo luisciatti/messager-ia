@@ -6,13 +6,13 @@ import { estatisticas, rankear, removerNeuronio, vizinhos, type Cerebro } from "
 
 const data = (ms: number) => new Date(ms).toLocaleDateString("pt-BR");
 
-export function MemoryPanel({ services }: { services: Services }) {
+export function MemoryPanel({ services, inicial = "grafo" }: { services: Services; inicial?: "grafo" | "lista" }) {
   const [mem, setMem] = useState<Memoria | null>(null);
   const [nucleo, setNucleo] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [cerebro, setCerebro] = useState<Cerebro | null>(null);
   const [filtro, setFiltro] = useState("");
-  const [aba, setAba] = useState<"grafo" | "lista">("grafo");
+  const [aba, setAba] = useState<"grafo" | "lista">(inicial);
 
   async function recarregar() {
     const [m, c] = await Promise.all([services.memory.load(), services.memory.loadCerebro()]);
