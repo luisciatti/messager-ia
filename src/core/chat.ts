@@ -22,6 +22,8 @@ import type { ModelTier } from "../adapters/claude";
 import { memoryBlock, searchDocs, type Fixada, type MemoryStore } from "./memory";
 import type { Atividades } from "./atividade";
 import { criarFerramentas, FERRAMENTAS_RULE } from "./ferramentas";
+import { detectarModelo, separarTitulo } from "./modelos";
+import type { Doc } from "./memory";
 import type { WebSearch } from "./fontes";
 import { aprender, blocoCerebro, buscarCerebro, marcarUso, nomesRelevantes, type Neuronio } from "./cerebro";
 import type { MeteredClient } from "./metered";
@@ -129,6 +131,8 @@ export interface SendResult {
   neuroniosUsados: NeuronioUsado[];
   /** Neurônios novos criados pela compactação desta mensagem. */
   salvos: string[];
+  /** Doc criado por /rca, /runbook ou /mudanca. */
+  docSalvo?: Doc;
 }
 
 /** Marca na última resposta visível os neurônios que a compactação acabou de criar. */
@@ -153,6 +157,8 @@ export interface SendOptions {
   ferramentas?: boolean;
 }
 
+export type SendResultModelo = { docSalvo?: Doc };
+
 export async function sendDirect(
   deps: ChatDeps,
   agentId: string,
@@ -166,12 +172,16 @@ export async function sendDirect(
   const key = directKey(agentId);
   let conv = await loadConversation(deps.storage, key);
   const budget = new BudgetTracker(DIRECT_BUDGET);
+  // /rca, /runbook, /mudanca: o formato do processo entra na regra; o resultado vira doc
+  const modelo = detectarModelo(texto);
   const usarFerramentas = opts.ferramentas !== false;
   const kit = usarFerramentas ? criarFerramentas(deps, agentId) : null;
-  const base = buildSystemPrompt(agent, "direto") + (opts.diagrama ? `\n${DIAGRAM_RULE}` : "") + (kit ? `\n${FERRAMENTAS_RULE}` : "");
-  const { system, notasUsadas, docsUsados, neuroniosUsados } = await systemWithMemory(deps, base, texto);
+  const base = buildSystemPrompt(agent, "direto") + (opts.diagrama ? `\n${DIAGRAM_RULE}` : "") + (kit ? `\n${FERRAMENTAS_RULE}` : "") + (modelo ? `\n${modelo.modelo.regra}` : "");
+  const consulta = modelo ? modelo.descricao : texto;
+  const { system, notasUsadas, docsUsados, neuroniosUsados } = await systemWithMemory(deps, base, consulta);
   const pergunta = texto || (opts.imagem ? IMAGE_ONLY_TEXT : "");
-  const tier = opts.forcarTier ?? routeTier(texto, agent.tier, { imagem: !!opts.imagem, diagrama: opts.diagrama });
+  const roteado = opts.forcarTier ?? routeTier(texto, agent.tier, { imagem: !!opts.imagem, diagrama: opts.diagrama });
+  const tier = modelo && roteado === "quick" ? "default" : roteado; // documento de trabalho nunca no modelo leve
 
   const res = await deps.metered.ask(
     {
@@ -205,10 +215,21 @@ export async function sendDirect(
     },
   );
 
+  let docSalvo: Doc | undefined;
+  if (modelo && res.text.trim()) {
+    const { titulo, conteudo } = separarTitulo(res.text, modelo.modelo, modelo.descricao);
+    docSalvo = await deps.memory.addDoc({ titulo, conteudo, tags: [modelo.modelo.id], agentId, criadaEm: now });
+    const d = docSalvo;
+    await deps.memory.atualizarCerebro((c) =>
+      aprender(c, { neuronios: [{ nome: d.titulo, tipo: "doc", resumo: modelo.descricao.slice(0, 160) || d.titulo }], ligacoes: [] }, agentId, now, { docId: d.id, forcarTipo: "doc" }),
+    );
+    deps.atividades?.marco("guardar", `doc "${d.titulo}" salvo`, agentId);
+  }
+
   const c = await maybeCompact(deps, conv, agentId, budget);
   const conversa = anotarSalvos(c.conv, c.criados);
   await deps.storage.set(key, conversa);
-  return { conversa, resposta: res.text, compactou: c.compactou, notasUsadas, docsUsados, neuroniosUsados, salvos: c.criados?.map((n) => n.nome) ?? [] };
+  return { conversa, resposta: res.text, compactou: c.compactou, notasUsadas, docsUsados, neuroniosUsados, salvos: c.criados?.map((n) => n.nome) ?? [], docSalvo };
 }
 
 /** Reaproveita uma resposta fixada: nenhuma chamada ao Claude. */
