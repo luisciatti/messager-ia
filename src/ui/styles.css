@@ -632,3 +632,12 @@ button.vs-st:hover { background: var(--lateral-hover); }
 .cartao-notas { display: flex; gap: 8px; }
 .estudo-vazio { color: var(--sutil); max-width: 620px; }
 @media (max-width: 760px) { .estudo-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.anexo-texto { padding: 6px 8px; gap: 8px; max-width: calc(100% - 24px); }
+.anexo-texto span { white-space: normal; }
+.anexo-texto strong { color: var(--texto); }
+.anexo-icone { font-size: 18px; }
+.vc-arquivo { margin: 0 0 6px; }
+.vc-arquivo > button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--sutil); padding: 2px 6px; border: 1px solid var(--borda); border-radius: 3px; }
+.vc-arquivo > button:hover { color: var(--lateral-forte); }
+.vc-arquivo svg { width: 12px; height: 12px; }
+.vc-arquivo pre { max-height: 260px; overflow: auto; font-size: 12px; margin-top: 6px; }
