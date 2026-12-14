@@ -690,3 +690,64 @@ button.vs-st:hover { background: var(--lateral-hover); }
 .sessao-topo .canal-desc { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .sessao-topo .link { font-size: 13px; }
 .sessao-doc { color: var(--sutil); }
+
+/* ---------- quadro do cérebro (Excalidraw) ---------- */
+.quadro-painel { flex: 1; display: flex; min-height: 0; min-width: 0; overflow: hidden; background: var(--fundo); }
+/* botões do quadro (fora do Excalidraw: os dele ficam com o estilo próprio) */
+.quadro-lateral button:not(.link), .quadro-pares-acoes button { border: none; border-radius: 2px; padding: 6px 12px; min-height: 30px; background: var(--botao); color: #fff; font-weight: 600; cursor: pointer; }
+.quadro-lateral button:disabled { opacity: 0.5; cursor: default; }
+.quadro-area .link { font-weight: 600; }
+.quadro-area button { cursor: pointer; }
+.quadro-area { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.quadro-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px 4px; }
+.quadro-barra select, .quadro-modos button, .quadro-parecidos-botao { font-size: 12px; min-height: 28px; padding: 2px 10px; background: var(--cartao-2); color: var(--texto); border: 1px solid var(--borda); border-radius: 4px; font-weight: 400; }
+.quadro-modos { display: inline-flex; }
+.quadro-modos button { border-radius: 0; margin-left: -1px; }
+.quadro-modos button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.quadro-modos button:last-child { border-radius: 0 4px 4px 0; }
+.quadro-modos button.ligado, .quadro-parecidos-botao.ligado { background: var(--acento); color: #fff; border-color: var(--acento); }
+.quadro-busca { position: relative; flex: 1 1 260px; max-width: 420px; }
+.quadro-busca input { width: 100%; }
+.quadro-resultados { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 4px; list-style: none; background: var(--cartao); border: 1px solid var(--borda-forte); border-radius: 4px; box-shadow: 0 8px 24px #0000004d; max-height: 360px; overflow-y: auto; }
+.quadro-resultados li { margin: 0; }
+.quadro-resultados button { width: 100%; text-align: left; background: none; border: 0; color: var(--texto); font-weight: 400; font-size: 13px; padding: 6px 8px; border-radius: 3px; display: flex; gap: 8px; align-items: baseline; min-height: 0; }
+.quadro-resultados button:hover, .quadro-resultados button:focus-visible { background: var(--cartao-2); }
+.quadro-resultados small { margin-left: auto; color: var(--sutil); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
+.quadro-res-tipo { font-size: 11px; padding: 1px 6px; border-radius: 3px; background: var(--t-outro-bg); color: var(--t-outro); flex: none; }
+.quadro-check { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: var(--sutil); }
+.quadro-tipos { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 2px 12px 8px; }
+.quadro-tipos .tipo-filtro { background: var(--cartao-2); color: var(--sutil); border: 1px solid var(--borda); font-weight: 400; font-size: 12px; min-height: 26px; padding: 2px 10px; border-radius: 13px; display: inline-flex; align-items: center; gap: 6px; }
+.quadro-tipos .tipo-filtro.ligado { color: var(--texto); border-color: var(--borda-forte); }
+.quadro-status { margin-left: auto; font-size: 12px; color: var(--sutil); }
+.bolinha-ambiente { background: var(--t-ambiente); } .bolinha-decisao { background: var(--t-decisao); } .bolinha-problema { background: var(--t-problema); }
+.bolinha-conceito { background: var(--ciano); } .bolinha-aprendido { background: var(--t-aprendido); } .bolinha-doc { background: var(--t-doc); } .bolinha-nota { background: var(--t-outro); }
+.quadro-faixa { margin: 0 12px 8px; padding: 6px 10px; font-size: 13px; background: var(--cartao-2); border-left: 3px solid var(--acento); display: flex; gap: 10px; align-items: center; }
+.quadro-corpo { position: relative; flex: 1; min-height: 0; border-top: 1px solid var(--borda); }
+.quadro-tela { position: absolute; inset: 0; }
+.quadro-carregando { padding: 16px; }
+.quadro-lateral { position: absolute; z-index: 5; top: 64px; right: 12px; width: 310px; max-height: calc(100% - 80px); overflow-y: auto; background: var(--cartao); border: 1px solid var(--borda); border-radius: 4px; padding: 12px 14px; box-shadow: 0 8px 24px #0000002e; }
+.quadro-lateral h3 { margin: 6px 0 4px; font-size: 15px; }
+.quadro-lateral h4 { margin: 12px 0 4px; font-size: 13px; }
+.quadro-lateral p { margin: 6px 0; font-size: 13px; }
+.quadro-pares { list-style: none; padding: 0; margin: 8px 0 0; }
+.quadro-pares li { padding: 8px 0; border-top: 1px solid var(--borda); font-size: 13px; }
+.quadro-pares-acoes { display: flex; gap: 6px; margin-top: 6px; }
+.quadro-pares-acoes button { font-size: 12px; min-height: 26px; padding: 2px 10px; }
+.quadro-dica { margin-top: 12px !important; font-size: 12px !important; }
+/* o Excalidraw usa a própria fonte de interface; aqui só o fundo segue o tema do app */
+.quadro-tela .excalidraw { --color-surface-lowest: var(--fundo); }
+.quadro-tela .excalidraw.theme--dark { --color-primary: #3794ff; }
+@media (max-width: 760px) { .quadro-lateral { left: 12px; right: 12px; width: auto; top: auto; bottom: 12px; max-height: 55%; } .quadro-status { margin-left: 0; } }
+.quadro-geral { position: absolute; inset: 0; overflow-y: auto; padding: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); grid-auto-rows: max-content; gap: 12px; align-content: start; }
+.quadro-bloco { text-align: left; height: auto; border-radius: 4px !important; min-width: 0; display: flex; flex-direction: column; gap: 6px; background: var(--cartao); color: var(--texto); border: 1px solid var(--borda); border-radius: 4px; padding: 10px 12px; font-weight: 400; min-height: 0; cursor: pointer; }
+.quadro-bloco:hover, .quadro-bloco:focus-visible { border-color: var(--acento); }
+.quadro-bloco.tem-novos { border-left: 3px solid var(--t-aprendido); }
+.quadro-bloco.apagado { opacity: 0.3; }
+.quadro-bloco-topo { display: flex; gap: 8px; align-items: baseline; }
+.quadro-bloco-topo b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quadro-bloco-topo small { margin-left: auto; color: var(--sutil); }
+.quadro-bloco-tipos { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--sutil); }
+.quadro-novo { color: var(--t-aprendido); }
+.quadro-bloco ul { margin: 0; padding-left: 16px; font-size: 12px; color: var(--sutil); }
+.quadro-bloco ul li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quadro-bloco-liga { font-size: 11px; color: var(--sutil); font-style: italic; }
