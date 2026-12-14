@@ -192,6 +192,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
         leve: !deUsuario && m.tier === "quick",
         fontes: m.fontes,
         cerebro: m.cerebro,
+        ferramentas: m.ferramentas,
       };
       if (!deUsuario && !m.reaproveitada) {
         row.onVoto = async (v) => setConv(await votar(services.storage, directKey(agent.id), conv, i, v));

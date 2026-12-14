@@ -65,6 +65,11 @@ npm run build      # gera dist/ para publicar no artifact
   destaque quando a pergunta fala de preço, versão, limite ou "atual". Sem o conector,
   o botão não aparece.
 
+- **Ferramentas dos agentes** (`src/core/ferramentas.ts`): no 1:1 o agente pode chamar
+  `buscar_cerebro`, `abrir_doc` e `buscar_web` quando o contexto automático não basta.
+  O limite é de 2 usos por pergunta, com resultados cortados. Cada uso aparece no painel e
+  na resposta, e entra na conta de tokens (o contexto reenviado mais o resultado).
+
 ## Tokens
 
 Toda chamada ao Claude passa por `src/core/metered.ts`:

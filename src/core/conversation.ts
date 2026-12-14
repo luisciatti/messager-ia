@@ -40,6 +40,8 @@ export interface StoredMessage {
   fontes?: { url: string; titulo: string; data?: string }[];
   /** Cérebro nesta resposta: neurônios que entraram no contexto e os que foram criados. */
   cerebro?: { usados: string[]; salvos?: string[] };
+  /** Ferramentas que o agente usou nesta resposta (ex.: "abrir_doc: runbook 502"). */
+  ferramentas?: string[];
 }
 
 export interface Conversation {

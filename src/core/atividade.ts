@@ -8,7 +8,7 @@
  */
 import type { UsageReason } from "./tokens";
 
-export type Etapa = UsageReason | "cerebro" | "guardar" | "web";
+export type Etapa = UsageReason | "cerebro" | "guardar" | "web" | "ferramenta";
 export type StatusPasso = "rodando" | "ok" | "erro";
 
 export interface Passo {
@@ -48,6 +48,7 @@ export const ROTULO_ETAPA: Record<Etapa, string> = {
   cerebro: "Buscando no cérebro",
   guardar: "Guardando no cérebro",
   web: "Buscando na web",
+  ferramenta: "Agente usando ferramenta",
 };
 
 export class Atividades {
@@ -130,7 +131,7 @@ export function totaisRodada(r: Rodada) {
   let chamadas = 0;
   for (const p of r.passos) {
     tokens += (p.inTokens ?? 0) + (p.outTokens ?? 0);
-    if (p.etapa !== "cerebro" && p.etapa !== "guardar" && p.etapa !== "web") chamadas++;
+    if (p.etapa !== "cerebro" && p.etapa !== "guardar" && p.etapa !== "web" && p.etapa !== "ferramenta") chamadas++;
   }
   return { tokens, chamadas, ms: (r.fim ?? Date.now()) - r.inicio };
 }

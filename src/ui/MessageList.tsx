@@ -34,6 +34,7 @@ export interface Row {
   verificarDestaque?: boolean;
   fontes?: { url: string; titulo: string; data?: string }[];
   cerebro?: { usados: string[]; salvos?: string[] };
+  ferramentas?: string[];
 }
 
 const hora = (ms: number) => new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -192,6 +193,11 @@ export function MessageList({
                     : <span className="tag">imagem · ~{r.imagemTokens} tok</span>
                 )}
                 {r.cerebro && (r.cerebro.usados.length > 0 || (r.cerebro.salvos?.length ?? 0) > 0) && <ChipsCerebro c={r.cerebro} />}
+                {r.ferramentas && r.ferramentas.length > 0 && (
+                  <p className="vc-ferramentas" title="Ferramentas que o agente usou nesta resposta">
+                    ⚙ Consultou: {r.ferramentas.map((f) => f.replace(/^buscar_cerebro: /, "cérebro → ").replace(/^abrir_doc: /, "doc → ").replace(/^buscar_web: /, "web → ")).join(" · ")}
+                  </p>
+                )}
                 {r.texto && (r.autorId === "voce" ? <p className="vc-texto-user">{r.texto}</p> : <Markdown texto={r.texto} />)}
                 {r.fontes && r.fontes.length > 0 && <Fontes fontes={r.fontes} />}
                 {r.thread && r.thread.length > 0 && <Thread itens={r.thread} />}
