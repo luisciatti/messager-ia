@@ -72,3 +72,6 @@ export const IconKey = () => (
 export const IconCopy = () => (
   <svg {...base}><rect x="5" y="5" width="8.5" height="8.5" rx="1.2" /><path d="M11 5V3.5c0-.6-.4-1-1-1H3.5c-.6 0-1 .4-1 1V10c0 .6.4 1 1 1H5" /></svg>
 );
+export const IconBook = () => (
+  <svg {...base}><path d="M2.5 3.5c2-.8 3.8-.6 5.5.6 1.7-1.2 3.5-1.4 5.5-.6v9c-2-.8-3.8-.6-5.5.6-1.7-1.2-3.5-1.4-5.5-.6z" /><path d="M8 4.1v9" /></svg>
+);
