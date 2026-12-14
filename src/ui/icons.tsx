@@ -69,3 +69,6 @@ export const IconChevron = ({ aberto }: { aberto: boolean }) => (
 export const IconKey = () => (
   <svg {...base}><rect x="1.5" y="4" width="13" height="8" rx="1.5" /><path d="M4 7h1M7 7h1M10 7h2M4.5 9.5h7" /></svg>
 );
+export const IconCopy = () => (
+  <svg {...base}><rect x="5" y="5" width="8.5" height="8.5" rx="1.2" /><path d="M11 5V3.5c0-.6-.4-1-1-1H3.5c-.6 0-1 .4-1 1V10c0 .6.4 1 1 1H5" /></svg>
+);

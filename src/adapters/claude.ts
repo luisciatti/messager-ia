@@ -152,7 +152,8 @@ export function mockReply(req: AskRequest): string {
   const pergunta = last.split("\n\n").at(-1) ?? last;
   const img = req.images?.length ? ` Recebi ${req.images.length} imagem(ns).` : "";
   const diagrama = req.system.includes("mermaid") ? "\n\n```mermaid\ngraph LR\n  Usuario --> LB[Load Balancer]\n  LB --> A[App 1]\n  LB --> B[App 2]\n```" : "";
-  return `(simulado) Resposta de teste para: "${pergunta.slice(0, 120)}".${img} No artifact, o Claude responde de verdade.${diagrama}`;
+  const codigo = /comando|script|cli|terraform/i.test(pergunta) ? "\n\n```bash\naws elbv2 describe-target-health \\\n  --target-group-arn arn:aws:elasticloadbalancing:...\n```" : "";
+  return `(simulado) Resposta de teste para: "${pergunta.slice(0, 120)}".${img} No artifact, o Claude responde de verdade.${diagrama}${codigo}`;
 }
 
 export function createMockClient(delayMs = typeof window === "undefined" ? 0 : 500): ClaudeClient {

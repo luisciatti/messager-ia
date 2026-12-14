@@ -151,7 +151,7 @@ export function Composer(props: {
                 e.target.value = "";
               }}
             />
-            <small>{erro ?? (processando ? "Preparando imagem…" : "Enter envia · Ctrl+V cola imagem · / comandos")}</small>
+            <small>{erro ?? (processando ? "Preparando imagem…" : "Enter envia · Shift+Enter quebra linha · Ctrl+V cola imagem")}</small>
           </div>
           <button type="submit" className="enviar" disabled={!podeEnviar && !comando} aria-label="Enviar">
             <IconSend />
