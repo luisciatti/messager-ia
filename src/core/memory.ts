@@ -206,6 +206,14 @@ export class MemoryStore {
 
   async saveCerebro(c: Cerebro): Promise<void> {
     await this.storage.set(KEYS.cerebro, { versao: 1, neuronios: c.neuronios, ligacoes: c.ligacoes });
+    for (const f of this.ouvintesCerebro) f(c);
+  }
+
+  private ouvintesCerebro = new Set<(c: Cerebro) => void>();
+  /** Avisa quem desenha o cérebro (quadro, grafo) quando ele muda. 0 tokens. */
+  onCerebro(fn: (c: Cerebro) => void): () => void {
+    this.ouvintesCerebro.add(fn);
+    return () => this.ouvintesCerebro.delete(fn);
   }
 
   /** Lê, transforma e grava o cérebro (escritas na mesma chave já são enfileiradas). */
