@@ -56,6 +56,39 @@ function Mermaid({ code }: { code: string }) {
   );
 }
 
+/** Copia para a área de transferência (pode falhar em alguns contextos: avisa sem quebrar). */
+export async function copiar(texto: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(texto);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Bloco de código como no VS Code: linguagem no topo e botão de copiar. */
+function Codigo({ code, lang }: { code: string; lang?: string }) {
+  const [estado, setEstado] = useState<"" | "ok" | "erro">("");
+  return (
+    <div className="md-bloco">
+      <div className="md-bloco-topo">
+        <span>{lang || "texto"}</span>
+        <button
+          type="button"
+          onClick={async () => {
+            setEstado((await copiar(code)) ? "ok" : "erro");
+            setTimeout(() => setEstado(""), 1500);
+          }}
+          aria-label="Copiar código"
+        >
+          {estado === "ok" ? "Copiado" : estado === "erro" ? "Não deu para copiar" : "Copiar"}
+        </button>
+      </div>
+      <pre className="md-code"><code>{code}</code></pre>
+    </div>
+  );
+}
+
 export function Markdown({ texto }: { texto: string }) {
   const blocks = parseMarkdown(texto);
   return (
@@ -71,7 +104,7 @@ export function Markdown({ texto }: { texto: string }) {
           case "ol":
             return <ol key={i}>{b.items.map((it, j) => <li key={j}><Inl inl={it} /></li>)}</ol>;
           case "code":
-            return b.lang === "mermaid" ? <Mermaid key={i} code={b.code} /> : <pre key={i} className="md-code"><code>{b.code}</code></pre>;
+            return b.lang === "mermaid" ? <Mermaid key={i} code={b.code} /> : <Codigo key={i} code={b.code} lang={b.lang} />;
         }
       })}
     </div>
