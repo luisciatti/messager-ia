@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NUCLEO_MAX_TOKENS, nucleoTokens, type Memoria } from "../core/memory";
 import type { Services } from "./services";
+import { Grafo } from "./Grafo";
 import { estatisticas, rankear, removerNeuronio, vizinhos, type Cerebro } from "../core/cerebro";
 
 const data = (ms: number) => new Date(ms).toLocaleDateString("pt-BR");
@@ -11,6 +12,7 @@ export function MemoryPanel({ services }: { services: Services }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [cerebro, setCerebro] = useState<Cerebro | null>(null);
   const [filtro, setFiltro] = useState("");
+  const [aba, setAba] = useState<"grafo" | "lista">("grafo");
 
   async function recarregar() {
     const [m, c] = await Promise.all([services.memory.load(), services.memory.loadCerebro()]);
@@ -46,7 +48,14 @@ export function MemoryPanel({ services }: { services: Services }) {
 
   return (
     <section className="painel">
-      <h2>Cérebro e memória</h2>
+      <div className="cerebro-topo">
+        <h2>Cérebro e memória</h2>
+        <div className="abas-seg" role="tablist">
+          <button role="tab" aria-selected={aba === "grafo"} className={aba === "grafo" ? "ativa" : ""} onClick={() => setAba("grafo")}>Grafo</button>
+          <button role="tab" aria-selected={aba === "lista"} className={aba === "lista" ? "ativa" : ""} onClick={() => { setAba("lista"); void recarregar(); }}>Lista e núcleo</button>
+        </div>
+      </div>
+      {aba === "grafo" ? <Grafo services={services} /> : <>
 
       <h3>Núcleo do ambiente</h3>
       <p className="ajuda">
@@ -82,6 +91,7 @@ export function MemoryPanel({ services }: { services: Services }) {
           </li>
         ))}
       </ul>
+      </>}
     </section>
   );
 }
