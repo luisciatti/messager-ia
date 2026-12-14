@@ -92,13 +92,14 @@ export async function closeTopic(
   deps: ChatDeps,
   key: string,
   agentId: string,
-  modo: "clear" | "doc",
+  modo: "clear" | "doc" | "arquivar",
   groupId?: string,
 ): Promise<CloseResult> {
   const conv = await loadConversation(deps.storage, key);
   const novas = conv.mensagens.slice(visibleFrom(conv)).filter((m) => !m.interna);
   // /clear só chama o Claude se houver conversa de verdade (evita gastar com "oi"/"ok").
   // /doc é pedido explícito: basta ter alguma mensagem.
+  // arquivar: guarda no cérebro com doc obrigatório (para achar "certinho" depois), sem limpar
   const temConteudo =
     modo === "doc"
       ? novas.some((m) => m.role === "user")
@@ -112,7 +113,7 @@ export async function closeTopic(
     const existentes = nomesRelevantes(await deps.memory.loadCerebro(), transcript);
     const res = await deps.metered.ask(
       {
-        system: [BASE, regraExtracao(existentes), modo === "doc" ? DOC_FORCADO : DOC_AUTO, FORMATO].join("\n"),
+        system: [BASE, regraExtracao(existentes), modo === "clear" ? DOC_AUTO : DOC_FORCADO, FORMATO].join("\n"),
         messages: [{ role: "user", content: transcript }],
         modelTier: "quick",
       },

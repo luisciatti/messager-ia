@@ -36,10 +36,10 @@ export function ultimaTroca(conv: Conversation): { pergunta: StoredMessage; fina
   return null;
 }
 
-export async function requestReplica(deps: GroupDeps, groupId: string): Promise<ReplicaResult> {
+export async function requestReplica(deps: GroupDeps, groupId: string, chave?: string): Promise<ReplicaResult> {
   const group = deps.groups.get(groupId);
   if (!group) throw new Error(`grupo desconhecido: ${groupId}`);
-  const key = groupKey(groupId);
+  const key = chave ?? groupKey(groupId);
   let conv = await loadConversation(deps.storage, key);
   const troca = ultimaTroca(conv);
   if (!troca) throw new Error("nada para revisar");
