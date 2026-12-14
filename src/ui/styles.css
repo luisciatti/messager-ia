@@ -614,3 +614,4 @@ button.vs-st:hover { background: var(--lateral-hover); }
 .vs-app .md-bloco .md-code code { background: none; border: none; padding: 0; color: var(--texto); }
 .vs-app .thread-item .avatar, .vs-app .thread-avatares .avatar { border-radius: 50%; }
 .vs-app .thread-itens { border-left: 1px solid var(--borda-forte); }
+.vc-ferramentas { margin: 0 0 6px; font-size: 12px; color: var(--sutil); }

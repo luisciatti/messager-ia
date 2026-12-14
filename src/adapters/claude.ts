@@ -28,6 +28,10 @@ export interface AskRequest {
   images?: Blob[];
   /** Tokens estimados das imagens, para medição e orçamento. */
   imageTokens?: number;
+  /** Ferramentas que o modelo pode chamar (executadas pela página). */
+  tools?: { name: string; description: string; inputSchema?: Record<string, unknown>; execute: (input: Record<string, unknown>) => Promise<string> }[];
+  /** Consumo das ferramentas nesta chamada, para medir os tokens das voltas extras. */
+  toolUsage?: () => { usos: number; tokens: number };
 }
 
 export interface AskResult {
@@ -60,6 +64,7 @@ type SampleFn = ((
     cache?: boolean;
     images?: Blob[];
     onText?: (e: { text: string; delta: string }) => void;
+    tools?: AskRequest["tools"];
   },
 ) => Promise<AskResult>) & { limits?: () => Promise<{ images?: boolean }> };
 
@@ -88,6 +93,7 @@ export function createArtifactClient(sample: SampleFn): ClaudeClient {
         cache: false,
         images: req.images?.length ? req.images : undefined,
         onText: req.onText ? (e) => req.onText!(e.text) : undefined,
+        tools: req.tools?.length ? req.tools : undefined,
       });
       return { text: res.text, truncated: res.truncated };
     },
@@ -160,7 +166,15 @@ export function createMockClient(delayMs = typeof window === "undefined" ? 0 : 5
   return {
     mode: "mock",
     async ask(req) {
-      const text = mockReply(req);
+      // simula o agente usando uma ferramenta quando a pergunta pede memória
+      const ultima = req.messages.at(-1)?.content ?? "";
+      const ferramenta = req.tools?.find((t) => t.name === "buscar_cerebro");
+      let extra = "";
+      if (ferramenta && /lembr|cérebro|cerebro|já vimos|ja vimos|doc /i.test(ultima)) {
+        const r = await ferramenta.execute({ consulta: ultima.split("\n").at(-1)!.slice(0, 80) });
+        extra = `\n\n(simulado) Consultei o cérebro: ${r.split("\n")[1] ?? r}`;
+      }
+      const text = mockReply(req) + extra;
       if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
       req.onText?.(text);
       return { text, truncated: false };

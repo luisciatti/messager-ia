@@ -21,6 +21,8 @@ import { routeTier } from "./routing";
 import type { ModelTier } from "../adapters/claude";
 import { memoryBlock, searchDocs, type Fixada, type MemoryStore } from "./memory";
 import type { Atividades } from "./atividade";
+import { criarFerramentas, FERRAMENTAS_RULE } from "./ferramentas";
+import type { WebSearch } from "./fontes";
 import { aprender, blocoCerebro, buscarCerebro, marcarUso, nomesRelevantes, type Neuronio } from "./cerebro";
 import type { MeteredClient } from "./metered";
 import { estimateTokens } from "./tokens";
@@ -32,6 +34,8 @@ export interface ChatDeps {
   memory: MemoryStore;
   /** Painel ao vivo (opcional): passos locais como buscar e guardar no cérebro. */
   atividades?: Atividades;
+  /** Busca na web para a ferramenta buscar_web (opcional). */
+  web?: WebSearch | null;
 }
 
 export const directKey = (agentId: string) => `conv-direto-${agentId}`;
@@ -145,6 +149,8 @@ export interface SendOptions {
   diagrama?: boolean;
   /** Ignora o roteamento (ex.: "refazer no modelo padrão"). */
   forcarTier?: ModelTier;
+  /** Agente pode usar ferramentas (cérebro, docs, web). Padrão: sim. */
+  ferramentas?: boolean;
 }
 
 export async function sendDirect(
@@ -160,7 +166,9 @@ export async function sendDirect(
   const key = directKey(agentId);
   let conv = await loadConversation(deps.storage, key);
   const budget = new BudgetTracker(DIRECT_BUDGET);
-  const base = buildSystemPrompt(agent, "direto") + (opts.diagrama ? `\n${DIAGRAM_RULE}` : "");
+  const usarFerramentas = opts.ferramentas !== false;
+  const kit = usarFerramentas ? criarFerramentas(deps, agentId) : null;
+  const base = buildSystemPrompt(agent, "direto") + (opts.diagrama ? `\n${DIAGRAM_RULE}` : "") + (kit ? `\n${FERRAMENTAS_RULE}` : "");
   const { system, notasUsadas, docsUsados, neuroniosUsados } = await systemWithMemory(deps, base, texto);
   const pergunta = texto || (opts.imagem ? IMAGE_ONLY_TEXT : "");
   const tier = opts.forcarTier ?? routeTier(texto, agent.tier, { imagem: !!opts.imagem, diagrama: opts.diagrama });
@@ -173,6 +181,8 @@ export async function sendDirect(
       onText,
       images: opts.imagem ? [opts.imagem.blob] : undefined,
       imageTokens: opts.imagem?.tokens,
+      tools: kit?.ferramentas,
+      toolUsage: kit?.consumo,
     },
     { agentId, reason: "resposta" },
     budget,
@@ -190,6 +200,8 @@ export async function sendDirect(
     {
       role: "assistant", content: res.text, at: now, agentId, tokens: estimateTokens(res.text), tier,
       cerebro: neuroniosUsados.length ? { usados: neuroniosUsados.map((n) => n.nome) } : undefined,
+      fontes: kit?.fontes.length ? kit.fontes.map(({ url, titulo, data }) => ({ url, titulo, data })) : undefined,
+      ferramentas: kit?.usos.length ? kit.usos.map((u) => `${u.nome}: ${u.entrada}`) : undefined,
     },
   );
 

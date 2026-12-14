@@ -51,9 +51,12 @@ export function createMeteredClient(
       try {
         const res = await client.ask(req);
         const outTokens = estimateTokens(res.text);
-        budget?.record(inTokens, outTokens);
-        log.add({ ...meta, at: start, tier, inTokens, outTokens, ms: now() - start, truncated: res.truncated, failed: false });
-        if (passo !== undefined) o.atividades!.concluir(passo, { outTokens });
+        // cada uso de ferramenta reenvia o contexto + o resultado: entra na conta
+        const f = req.toolUsage?.() ?? { usos: 0, tokens: 0 };
+        const inTotal = inTokens * (1 + f.usos) + f.tokens;
+        budget?.record(inTotal, outTokens);
+        log.add({ ...meta, at: start, tier, inTokens: inTotal, outTokens, ms: now() - start, truncated: res.truncated, failed: false });
+        if (passo !== undefined) o.atividades!.concluir(passo, { outTokens, inTokens: inTotal, detalhe: f.usos ? `${f.usos} ferramenta(s)` : undefined });
         return res;
       } catch (err) {
         // a entrada já foi enviada: conta no orçamento e no log
