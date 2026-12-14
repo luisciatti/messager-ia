@@ -148,6 +148,13 @@ export function mockReply(req: AskRequest): string {
   if (req.system.includes("Revise a resposta final")) {
     return req.system.includes("operação na OCI") ? "(simulado) Falta citar o Free Tier da OCI." : "PASSO";
   }
+  if (req.system.includes("Crie cartões de revisão")) {
+    const conceitos = [...last.matchAll(/^- ([^:]+):/gm)].map((m) => m[1]);
+    return JSON.stringify({ cartoes: conceitos.flatMap((c) => [
+      { conceito: c, pergunta: `(simulado) Explique com suas palavras: ${c}.`, resposta: "(simulado) Resposta curta do cartão." },
+      { conceito: c, pergunta: `(simulado) Quando você usaria ${c}?`, resposta: "(simulado) Situação típica de uso." },
+    ]) });
+  }
   if (req.system.includes("Escreva uma RCA")) {
     return "# Instabilidade no acesso ao Tasy\n## Para o cliente\n**O que aconteceu:** (simulado) o sistema ficou lento por [preencher] minutos.\n**Como vamos evitar:** monitoramento reforçado.\n## Checklist interno\n- Causa raiz: target group sem instâncias saudáveis\n- Ação: ajustar health check (responsável: [preencher])";
   }

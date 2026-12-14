@@ -45,6 +45,7 @@ export const ROTULO_ETAPA: Record<Etapa, string> = {
   resumo: "Compactando e arquivando",
   visao: "Lendo a imagem",
   fontes: "Revisando com as fontes",
+  estudo: "Gerando cartões de estudo",
   cerebro: "Buscando no cérebro",
   guardar: "Guardando no cérebro",
   web: "Buscando na web",

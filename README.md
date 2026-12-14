@@ -75,6 +75,11 @@ npm run build      # gera dist/ para publicar no artifact
   rollback; `/mudanca` gera o plano de mudança. Onde falta dado, o texto marca [preencher].
   O resultado vira doc e neurônio automaticamente.
 
+- **Modo estudo** (`src/core/estudo.ts`): os neurônios "aprendido" e "conceito" viram
+  cartões de revisão espaçada no sistema de Leitner (5 caixas: 1, 3, 7, 14 e 30 dias). Os
+  cartões são gerados numa chamada leve para até 5 conceitos; revisar não gasta tokens. A
+  barra de status mostra quantos estão para revisar.
+
 ## Tokens
 
 Toda chamada ao Claude passa por `src/core/metered.ts`:

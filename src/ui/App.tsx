@@ -7,7 +7,7 @@ import { DocsPanel } from "./DocsPanel";
 import { BuscaLateral, Explorador } from "./Explorador";
 import { Grafo } from "./Grafo";
 import { GroupView } from "./GroupView";
-import { IconBrain, IconChart, IconChats, IconClose, IconDoc, IconHash, IconMemory, IconMenu, IconMoon, IconPanel, IconSearch, IconSplit, IconSun } from "./icons";
+import { IconBook, IconBrain, IconChart, IconChats, IconClose, IconDoc, IconHash, IconMemory, IconMenu, IconMoon, IconPanel, IconSearch, IconSplit, IconSun } from "./icons";
 import { MemoryPanel } from "./MemoryPanel";
 import { Painel } from "./Painel";
 import { PainelInferior } from "./PainelInferior";
@@ -15,10 +15,11 @@ import { Paleta, type Comando } from "./Paleta";
 import { createServices, type Services } from "./services";
 import { aplicarTema, temaSalvo, type Tema } from "./tema";
 import { TokensPanel } from "./TokensPanel";
+import { Estudo } from "./Estudo";
 import { abrir as abrirAba, carregar, conversaDaAba, dividir, fechar as fecharAba, remover, salvar, type Workspace } from "./workspace";
 
 type Visao = "explorador" | "busca";
-const FIXAS: Record<string, string> = { grafo: "Grafo do cérebro", memoria: "Cérebro: lista", painel: "Painel", docs: "Docs", tokens: "Uso de tokens", "novo-agente": "Novo agente" };
+const FIXAS: Record<string, string> = { estudo: "Estudo", grafo: "Grafo do cérebro", memoria: "Cérebro: lista", painel: "Painel", docs: "Docs", tokens: "Uso de tokens", "novo-agente": "Novo agente" };
 
 export function App() {
   const [services, setServices] = useState<Services | null>(null);
@@ -72,6 +73,7 @@ function Workbench({ services }: { services: Services }) {
   const iconeAba = (id: string) => {
     if (id.startsWith("grupo:")) return <IconHash />;
     if (id === "grafo") return <IconBrain />;
+    if (id === "estudo") return <IconBook />;
     if (id === "memoria") return <IconMemory />;
     if (id === "painel" || id === "tokens") return <IconChart />;
     if (id === "docs") return <IconDoc />;
@@ -89,6 +91,7 @@ function Workbench({ services }: { services: Services }) {
     }
     lista.push(
       { id: "grafo", rotulo: "Abrir grafo do cérebro", executar: () => abrir("grafo") },
+      { id: "estudo", rotulo: "Estudar: revisar cartões", dica: "revisão espaçada", executar: () => abrir("estudo") },
       { id: "lista", rotulo: "Abrir cérebro em lista e núcleo do ambiente", executar: () => abrir("memoria") },
       { id: "painel", rotulo: "Abrir painel dos agentes", executar: () => abrir("painel") },
       { id: "docs", rotulo: "Abrir docs", executar: () => abrir("docs") },
@@ -121,6 +124,7 @@ function Workbench({ services }: { services: Services }) {
 
   const conteudo = (id: string) => {
     if (id === "grafo") return <section className="painel"><Grafo services={services} foco={foco} /></section>;
+    if (id === "estudo") return <Estudo services={services} />;
     if (id === "memoria") return <MemoryPanel services={services} inicial="lista" />;
     if (id === "painel") return <Painel services={services} onAbrir={(x) => abrir(x === "memoria" ? "grafo" : x)} />;
     if (id === "tokens") return <TokensPanel services={services} />;
@@ -149,6 +153,7 @@ function Workbench({ services }: { services: Services }) {
         {botaoAtividade("explorador", "Explorador (Ctrl+B)", <IconChats />)}
         {botaoAtividade("busca", "Buscar no cérebro (Ctrl+Shift+F)", <IconSearch />)}
         <button className="vs-ab" onClick={() => abrir("grafo")} aria-label="Grafo do cérebro" title="Grafo do cérebro"><IconBrain /></button>
+        <button className="vs-ab" onClick={() => abrir("estudo")} aria-label="Estudo" title="Estudo (revisão espaçada)"><IconBook /></button>
         <button className="vs-ab" onClick={() => abrir("painel")} aria-label="Painel dos agentes" title="Painel dos agentes"><IconChart /></button>
         <button className="vs-ab" onClick={() => abrir("docs")} aria-label="Docs" title="Docs"><IconDoc /></button>
         <span className="vs-ab-espaco" />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { estatisticas } from "../core/cerebro";
+import { carregarCartoes, pendentes } from "../core/estudo";
 import { loadFeedback, type FeedbackItem } from "../core/feedback";
 import { calcIndicadores } from "../core/indicadores";
 import { inicioDoDia } from "../core/settings";
@@ -14,11 +15,13 @@ export function BarraStatus({ services, abrir, paleta }: { services: Services; a
   const [, setV] = useState(0);
   const [votos, setVotos] = useState<FeedbackItem[]>([]);
   const [cer, setCer] = useState({ neuronios: 0, ligacoes: 0 });
+  const [revisar, setRevisar] = useState(0);
   useEffect(() => {
     const atualizar = () => {
       setV((x) => x + 1);
       void loadFeedback(services.storage).then(setVotos).catch(() => undefined);
       void services.memory.loadCerebro().then((c) => setCer(estatisticas(c))).catch(() => undefined);
+      void carregarCartoes(services.storage).then((c) => setRevisar(pendentes(c).length)).catch(() => undefined);
     };
     atualizar();
     return services.log.subscribe(atualizar);
@@ -45,6 +48,9 @@ export function BarraStatus({ services, abrir, paleta }: { services: Services; a
       <button className="vs-st" onClick={() => abrir("grafo")} title="Tamanho do cérebro">
         🧠 {cer.neuronios} · {cer.ligacoes} lig.
       </button>
+      {revisar > 0 && (
+        <button className="vs-st" onClick={() => abrir("estudo")} title="Cartões de estudo para revisar">📚 {revisar} para revisar</button>
+      )}
       {i.aprovacao !== null && (
         <button className="vs-st" onClick={() => abrir("tokens")} title="Votos 👍/👎 dos últimos 7 dias">
           👍 {Math.round(i.aprovacao * 100)}%

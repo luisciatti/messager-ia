@@ -80,6 +80,6 @@ export function salvar(w: Workspace) {
 export function conversaDaAba(id: string | null): string | null {
   if (!id) return null;
   if (id.startsWith("grupo:")) return `conv-grupo-${id.slice(6)}`;
-  if (["grafo", "memoria", "painel", "docs", "tokens", "novo-agente"].includes(id)) return null;
+  if (["grafo", "memoria", "painel", "docs", "tokens", "novo-agente", "estudo"].includes(id)) return null;
   return `conv-direto-${id}`;
 }
