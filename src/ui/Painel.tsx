@@ -12,6 +12,8 @@ export function Painel({ services, onAbrir }: { services: Services; onAbrir: (al
   const nome = (id: string) =>
     services.agents.get(id)?.nome ?? ({ memoria: "Memória (/clear e compactação)", visao: "Visão (imagens)", sintetizador: "Síntese", moderador: "Moderador" } as Record<string, string>)[id] ?? id;
   const conversaNome = (k: string) => {
+    const se = services.sessoes.lista().find((x) => x.chave === k);
+    if (se) return se.titulo;
     if (k.startsWith("conv-direto-")) return nome(k.slice("conv-direto-".length));
     if (k.startsWith("conv-grupo-")) return `#${k.slice("conv-grupo-".length)}`;
     return k === "avulsa" ? "outras" : k;

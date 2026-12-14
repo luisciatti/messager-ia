@@ -644,3 +644,49 @@ button.vs-st:hover { background: var(--lateral-hover); }
 .vs-busca-sec { margin: 8px 0 2px; padding: 0 12px; font-size: 11px; text-transform: uppercase; color: var(--sutil); letter-spacing: 0.04em; }
 .vc-acoes-user { padding-left: 22px; opacity: 0; }
 .vc-msg:hover .vc-acoes-user, .vc-acoes-user:focus-within { opacity: 1; }
+
+/* Início (ADM e início de cada agente) */
+.inicio { overflow-y: auto; display: flex; justify-content: center; }
+.inicio-centro { width: min(680px, 100%); padding: 9vh 24px 32px; display: flex; flex-direction: column; gap: 10px; }
+.inicio-titulo { display: flex; align-items: center; justify-content: center; gap: 12px; font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 30px; margin: 0; color: var(--lateral-forte); }
+.inicio-titulo svg { width: 26px; height: 26px; }
+.inicio-marca { color: #d97757; font-size: 30px; }
+.inicio-marca-peq { color: #d97757; font-size: 13px; width: 16px; display: inline-grid; place-items: center; }
+.inicio-sub { text-align: center; color: var(--sutil); margin: 0 0 10px; font-size: 13px; }
+.inicio-caixa { border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--entrada); padding: 10px 12px 6px; }
+.inicio-caixa:focus-within { border-color: var(--acento-forte); }
+.inicio-caixa textarea { width: 100%; box-sizing: border-box; resize: none; border: none; outline: none; background: transparent; color: var(--texto); font: inherit; font-size: 15px; }
+.inicio-rodape { display: flex; align-items: center; justify-content: space-between; }
+.inicio-rodape small { color: var(--sutil); font-size: 11px; }
+.inicio-rodape .enviar { border: none; width: 30px; height: 28px; border-radius: 6px; background: transparent; color: var(--acento); cursor: pointer; display: grid; place-items: center; }
+.inicio-rodape .enviar:disabled { color: var(--sutil); cursor: default; }
+.inicio-opcoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.inicio-opcoes select, .inicio-novo-projeto, .sessao-tier { background: transparent; color: var(--texto); border: 1px solid transparent; border-radius: 4px; font: inherit; font-size: 12px; padding: 3px 4px; cursor: pointer; }
+.inicio-opcoes select:hover, .sessao-tier:hover { border-color: var(--borda-forte); }
+.inicio-opcoes select option, .sessao-tier option { background: var(--cartao); color: var(--texto); }
+.inicio-novo-projeto { border-color: var(--acento-forte); background: var(--entrada); cursor: text; }
+.inicio-espaco { flex: 1; }
+.inicio-status { margin: 0; font-size: 12px; color: var(--acento); }
+.inicio-recentes { margin-top: 24px; }
+.inicio-recentes-topo { display: flex; justify-content: space-between; align-items: center; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--sutil); padding-bottom: 4px; border-bottom: 1px solid var(--borda); }
+.inicio-recentes-topo .link { text-transform: none; letter-spacing: 0; font-size: 12px; }
+.inicio-sessao { all: unset; box-sizing: border-box; width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 7px 4px; border-bottom: 1px solid var(--borda); cursor: pointer; font-size: 13px; }
+.inicio-sessao:hover { background: var(--hover); }
+.inicio-sessao:focus-visible { outline: 1px solid var(--acento-forte); }
+.inicio-sessao-titulo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; gap: 6px; align-items: center; }
+.inicio-sessao-alvo { color: var(--sutil); }
+.inicio-sessao-meta { color: var(--sutil); font-size: 12px; white-space: nowrap; }
+/* sessão no explorador */
+.vs-pasta { padding-left: 4px; gap: 2px; }
+.vs-pasta-seta, .vs-pasta-nome { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 22px; }
+.vs-pasta-seta { width: 16px; justify-content: center; }
+.vs-pasta-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-pasta-seta:focus-visible, .vs-pasta-nome:focus-visible { outline: 1px solid var(--acento-forte); }
+.vs-ver-todas { color: var(--sutil); font-size: 12px; }
+/* cabeçalho da sessão */
+.sessao-titulo { cursor: text; }
+.sessao-titulo:hover { text-decoration: underline dotted; text-underline-offset: 4px; }
+.sessao-titulo-input { font: inherit; font-size: 15px; font-weight: 600; background: var(--entrada); color: var(--texto); border: 1px solid var(--acento-forte); border-radius: 3px; padding: 2px 6px; width: min(480px, 100%); }
+.sessao-topo .canal-desc { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.sessao-topo .link { font-size: 13px; }
+.sessao-doc { color: var(--sutil); }

@@ -55,6 +55,9 @@ export function PainelInferior({ services, conversa, fecharPainel }: { services:
   useAtividades(services);
   const [aba, setAba] = useState<"atividade" | "saida">("atividade");
   const nome = (k: string) => {
+    const se = services.sessoes.lista().find((x) => x.chave === k);
+    if (se) return se.titulo;
+    if (k === "inicio") return "ADM";
     if (k.startsWith("conv-direto-")) return services.agents.get(k.slice(12))?.nome ?? k.slice(12);
     if (k.startsWith("conv-grupo-")) return `#${k.slice(11)}`;
     return "outras";

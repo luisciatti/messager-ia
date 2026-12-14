@@ -11,7 +11,7 @@ export interface Workspace {
   foco: number;
 }
 
-export const INICIAL: Workspace = { grupos: [{ abas: ["grupo:cloud"], ativa: "grupo:cloud" }], foco: 0 };
+export const INICIAL: Workspace = { grupos: [{ abas: ["inicio"], ativa: "inicio" }], foco: 0 };
 const CHAVE = "messager-workspace";
 
 /** Abre (ou só ativa, se já aberta) uma aba no grupo em foco. */
@@ -77,9 +77,23 @@ export function salvar(w: Workspace) {
 }
 
 /** Chave de conversa de uma aba (para o painel de atividade), ou null. */
-export function conversaDaAba(id: string | null): string | null {
+export function conversaDaAba(id: string | null, chaveDaSessao?: (sessaoId: string) => string | undefined): string | null {
   if (!id) return null;
+  if (id.startsWith("sessao:")) return chaveDaSessao?.(id.slice(7)) ?? null;
+  if (id === "inicio") return null;
   if (id.startsWith("grupo:")) return `conv-grupo-${id.slice(6)}`;
   if (["grafo", "memoria", "painel", "docs", "tokens", "novo-agente", "estudo"].includes(id)) return null;
   return `conv-direto-${id}`;
+}
+
+/** A tela inicial vira a sessão criada, na mesma posição (como no claude.ai). */
+export function substituir(w: Workspace, antigo: string, novo: string): Workspace {
+  const gi = w.grupos.findIndex((g) => g.abas.includes(antigo));
+  if (gi < 0) return abrir(w, novo);
+  const grupos = w.grupos.map((g, i) => {
+    if (i !== gi) return g;
+    const abas = g.abas.includes(novo) ? g.abas.filter((a) => a !== antigo) : g.abas.map((a) => (a === antigo ? novo : a));
+    return { abas, ativa: novo };
+  });
+  return { grupos, foco: gi };
 }

@@ -16,10 +16,15 @@ import { createServices, type Services } from "./services";
 import { aplicarTema, temaSalvo, type Tema } from "./tema";
 import { TokensPanel } from "./TokensPanel";
 import { Estudo } from "./Estudo";
-import { abrir as abrirAba, carregar, conversaDaAba, dividir, fechar as fecharAba, remover, salvar, type Workspace } from "./workspace";
+import { Inicio } from "./Inicio";
+import { useSessoes } from "./useSessoes";
+import { arquivarAntigas } from "../core/arquivar";
+import type { Sessao } from "../core/sessoes";
+import { emRodada } from "./services";
+import { abrir as abrirAba, substituir, carregar, conversaDaAba, dividir, fechar as fecharAba, remover, salvar, type Workspace } from "./workspace";
 
 type Visao = "explorador" | "busca";
-const FIXAS: Record<string, string> = { estudo: "Estudo", grafo: "Grafo do cérebro", memoria: "Cérebro: lista", painel: "Painel", docs: "Docs", tokens: "Uso de tokens", "novo-agente": "Novo agente" };
+const FIXAS: Record<string, string> = { inicio: "Início", estudo: "Estudo", grafo: "Grafo do cérebro", memoria: "Cérebro: lista", painel: "Painel", docs: "Docs", tokens: "Uso de tokens", "novo-agente": "Novo agente" };
 
 export function App() {
   const [services, setServices] = useState<Services | null>(null);
@@ -33,7 +38,11 @@ export function App() {
 function Workbench({ services }: { services: Services }) {
   const [tick, setTick] = useState(0);
   const valido = useCallback(
-    (id: string) => id in FIXAS || (id.startsWith("grupo:") && services.groups.has(id.slice(6))) || services.agents.get(id)?.papel === "especialista",
+    (id: string) =>
+      id in FIXAS ||
+      (id.startsWith("sessao:") && !!services.sessoes.get(id.slice(7))) ||
+      (id.startsWith("grupo:") && services.groups.has(id.slice(6))) ||
+      services.agents.get(id)?.papel === "especialista",
     [services, tick],
   );
   const [ws, setWs] = useState<Workspace>(() => carregar(valido));
@@ -47,6 +56,22 @@ function Workbench({ services }: { services: Services }) {
   useEffect(() => {
     salvar(ws);
   }, [ws]);
+  useSessoes(services);
+
+  // primeira mensagem vinda da tela inicial, entregue à sessão quando ela abrir
+  const [iniciais, setIniciais] = useState<Record<string, string>>({});
+  const abrirSessao = useCallback((s: Sessao, primeira: string, origem?: string) => {
+    if (primeira) setIniciais((x) => ({ ...x, [s.id]: primeira }));
+    // criou a partir de uma tela inicial: a sessão ocupa o lugar dela
+    setWs((w) => (primeira && origem ? substituir(w, origem, `sessao:${s.id}`) : abrirAba(w, `sessao:${s.id}`)));
+    setMenu(false);
+  }, []);
+
+  // sessões paradas há 7 dias vão para o cérebro (no máximo 3 por abertura)
+  useEffect(() => {
+    if (!services.sessoes.paraArquivar().length) return;
+    void emRodada(services, "avulsa", "Arquivar sessões paradas há 7 dias", () => arquivarAntigas(services, services.sessoes)).catch(() => undefined);
+  }, [services]);
 
   const abrir = useCallback((id: string, neuronio?: string) => {
     if (neuronio) setFoco(neuronio);
@@ -61,16 +86,28 @@ function Workbench({ services }: { services: Services }) {
 
   const grupoFoco = ws.grupos[ws.foco] ?? ws.grupos[0];
   // conversa "ativa": a do grupo em foco; se ele mostra outra coisa (ex.: grafo), a do outro grupo
-  const ativaConversa = [grupoFoco, ...ws.grupos].map((g) => g?.ativa ?? null).find((id) => conversaDaAba(id)) ?? null;
+  const ativaConversa = [grupoFoco, ...ws.grupos].map((g) => g?.ativa ?? null).find((id) => conversaDaAba(id, (x) => services.sessoes.get(x)?.chave)) ?? null;
   const ativa = ativaConversa ?? grupoFoco?.ativa ?? null;
-  const conversaAtiva = conversaDaAba(ativaConversa);
+  const chaveDaSessao = (id: string) => services.sessoes.get(id)?.chave;
+  const conversaAtiva = conversaDaAba(ativaConversa, chaveDaSessao);
 
+  const nomeAlvo = (s: Sessao) => (s.alvo.tipo === "grupo" ? `#${services.groups.get(s.alvo.id)?.nome.toLowerCase() ?? s.alvo.id}` : services.agents.get(s.alvo.id)?.nome ?? s.alvo.id);
   const nomeAba = (id: string) => {
     if (FIXAS[id]) return FIXAS[id];
+    if (id.startsWith("sessao:")) {
+      const se = services.sessoes.get(id.slice(7));
+      return se ? `${nomeAlvo(se)} › ${se.titulo.length > 28 ? `${se.titulo.slice(0, 28)}…` : se.titulo}` : "Sessão";
+    }
     if (id.startsWith("grupo:")) return services.groups.get(id.slice(6))?.nome.toLowerCase() ?? id;
     return services.agents.get(id)?.nome ?? id;
   };
   const iconeAba = (id: string) => {
+    if (id === "inicio") return <span className="inicio-marca-peq">✳</span>;
+    if (id.startsWith("sessao:")) {
+      const se = services.sessoes.get(id.slice(7));
+      if (se?.alvo.tipo === "agente") return <Avatar id={se.alvo.id} label={nomeAlvo(se)} size={14} />;
+      return <IconHash />;
+    }
     if (id.startsWith("grupo:")) return <IconHash />;
     if (id === "grafo") return <IconBrain />;
     if (id === "estudo") return <IconBook />;
@@ -82,9 +119,12 @@ function Workbench({ services }: { services: Services }) {
   };
 
   const comandos = useMemo<Comando[]>(() => {
-    const lista: Comando[] = [];
-    for (const g of services.groups.values()) lista.push({ id: `g-${g.id}`, rotulo: `Abrir #${g.nome.toLowerCase()}`, dica: "canal", executar: () => abrir(`grupo:${g.id}`) });
-    for (const a of services.agents.values()) if (a.papel === "especialista") lista.push({ id: `a-${a.id}`, rotulo: `Abrir conversa com ${a.nome}`, dica: a.skills.join(", "), executar: () => abrir(a.id) });
+    const lista: Comando[] = [{ id: "inicio", rotulo: "Nova sessão (ADM escolhe o agente)", atalho: "Ctrl+N", executar: () => abrir("inicio") }];
+    for (const se of [...services.sessoes.lista()].sort((a, b) => b.atualizadaEm - a.atualizadaEm).slice(0, 60)) {
+      lista.push({ id: `s-${se.id}`, rotulo: `${nomeAlvo(se)} › ${se.titulo}`, dica: `${se.projeto ? `📁 ${se.projeto} · ` : ""}${se.arquivada ? "arquivada" : "sessão"}`, executar: () => abrir(`sessao:${se.id}`) });
+    }
+    for (const g of services.groups.values()) lista.push({ id: `g-${g.id}`, rotulo: `Nova sessão no #${g.nome.toLowerCase()}`, dica: "canal", executar: () => abrir(`grupo:${g.id}`) });
+    for (const a of services.agents.values()) if (a.papel === "especialista") lista.push({ id: `a-${a.id}`, rotulo: `Nova sessão com ${a.nome}`, dica: a.skills.join(", "), executar: () => abrir(a.id) });
     if (conversaAtiva) {
       lista.push({ id: "clear", rotulo: "/clear: arquivar no cérebro e limpar a conversa", dica: nomeAba(ativa!), executar: () => window.dispatchEvent(new CustomEvent("messager-comando", { detail: { conversa: conversaAtiva, comando: "clear" } })) });
       lista.push({ id: "doc", rotulo: "/doc: gerar doc do assunto atual", dica: nomeAba(ativa!), executar: () => window.dispatchEvent(new CustomEvent("messager-comando", { detail: { conversa: conversaAtiva, comando: "doc" } })) });
@@ -112,7 +152,8 @@ function Workbench({ services }: { services: Services }) {
       const mod = e.ctrlKey || e.metaKey;
       if (!mod) return;
       const k = e.key.toLowerCase();
-      if (k === "k" || (e.shiftKey && k === "p")) { e.preventDefault(); setPaleta(true); }
+      if (k === "k" || k === "p") { e.preventDefault(); setPaleta(true); }
+      else if (k === "n" && e.altKey === false && e.shiftKey === false) { e.preventDefault(); setWs((w) => abrirAba(w, "inicio")); }
       else if (k === "j") { e.preventDefault(); setPainel((p) => !p); }
       else if (k === "b") { e.preventDefault(); setVisao((v) => (v ? null : "explorador")); }
       else if (k === "\\") { e.preventDefault(); setWs(dividir); }
@@ -123,6 +164,23 @@ function Workbench({ services }: { services: Services }) {
   }, []);
 
   const conteudo = (id: string) => {
+    if (id === "inicio") return <Inicio services={services} alvo={null} abrirSessao={(s, t) => abrirSessao(s, t, id)} />;
+    if (id.startsWith("sessao:")) {
+      const se = services.sessoes.get(id.slice(7));
+      if (!se) return null;
+      const usar = () => setIniciais((x) => { const n = { ...x }; delete n[se.id]; return n; });
+      if (se.alvo.tipo === "grupo") {
+        const g = services.groups.get(se.alvo.id);
+        return g ? <GroupView key={id} services={services} group={g} chave={se.chave} sessao={se} inicial={iniciais[se.id]} onInicialUsado={usar} /> : null;
+      }
+      const ag = services.agents.get(se.alvo.id);
+      return ag ? (
+        <ChatView
+          key={id} services={services} agent={ag} chave={se.chave} sessao={se} inicial={iniciais[se.id]} onInicialUsado={usar}
+          onRemovido={() => { setTick((t) => t + 1); setWs((w) => remover(remover(w, id), ag.id)); }}
+        />
+      ) : null;
+    }
     if (id === "grafo") return <section className="painel"><Grafo services={services} foco={foco} /></section>;
     if (id === "estudo") return <Estudo services={services} />;
     if (id === "memoria") return <MemoryPanel services={services} inicial="lista" />;
@@ -132,13 +190,9 @@ function Workbench({ services }: { services: Services }) {
     if (id === "novo-agente")
       return <AgentForm services={services} onCriado={(novo) => { setTick((t) => t + 1); setWs((w) => abrirAba(fecharAba(w, w.foco, "novo-agente"), novo)); }} />;
     if (id.startsWith("grupo:")) {
-      const g = services.groups.get(id.slice(6));
-      return g ? <GroupView key={id} services={services} group={g} /> : null;
+      return services.groups.has(id.slice(6)) ? <Inicio key={id} services={services} alvo={{ tipo: "grupo", id: id.slice(6) }} abrirSessao={(s, t) => abrirSessao(s, t, id)} /> : null;
     }
-    const a = services.agents.get(id);
-    return a ? (
-      <ChatView key={id} services={services} agent={a} onRemovido={() => { setTick((t) => t + 1); setWs((w) => remover(w, id)); }} />
-    ) : null;
+    return services.agents.has(id) ? <Inicio key={id} services={services} alvo={{ tipo: "agente", id }} abrirSessao={(s, t) => abrirSessao(s, t, id)} /> : null;
   };
 
   const botaoAtividade = (v: Visao, rotulo: string, icone: React.ReactNode) => (

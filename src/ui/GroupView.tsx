@@ -18,6 +18,9 @@ import { desfazerUltima, exportarMarkdown } from "../core/historico";
 import { copiar } from "./Markdown";
 import { precisaFontes, SemFontesError, ultimaResposta, verificarNaWeb } from "../core/fontes";
 import { useWeb } from "./useWeb";
+import type { Sessao } from "../core/sessoes";
+import { SessaoTopo } from "./SessaoTopo";
+import { arquivarSessao } from "../core/arquivar";
 import { WebSearchError } from "../adapters/webSearch";
 
 interface Progresso {
@@ -27,7 +30,17 @@ interface Progresso {
   sintese?: string;
 }
 
-export function GroupView({ services, group }: { services: Services; group: GroupDef }) {
+export function GroupView({
+  services, group, chave: chaveProp, sessao, inicial, onInicialUsado,
+}: {
+  services: Services;
+  group: GroupDef;
+  chave?: string;
+  sessao?: Sessao;
+  inicial?: string;
+  onInicialUsado?: () => void;
+}) {
+  const chave = chaveProp ?? groupKey(group.id);
   const [conv, setConv] = useState<Conversation | null>(null);
   const [texto, setTexto] = useState("");
   const [enviado, setEnviado] = useState<string | null>(null);
@@ -38,7 +51,7 @@ export function GroupView({ services, group }: { services: Services; group: Grou
   const [diagrama, setDiagrama] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [mostrarAntigas, setMostrarAntigas] = useState(false);
-  const topico = useTopic(services, groupKey(group.id), "sintetizador", setConv, group.id);
+  const topico = useTopic(services, chave, "sintetizador", setConv, group.id);
 
   const [revisando, setRevisando] = useState(false);
 
@@ -48,7 +61,7 @@ export function GroupView({ services, group }: { services: Services; group: Grou
     setAviso("Agentes revisando a resposta…");
     setRevisando(true);
     try {
-      const r = await emRodada(services, groupKey(group.id), "Pedir réplica", () => requestReplica(services, group.id));
+      const r = await emRodada(services, chave, "Pedir réplica", () => requestReplica(services, group.id, chave));
       setConv(r.conversa);
       setAviso(
         r.revisou
@@ -71,7 +84,7 @@ export function GroupView({ services, group }: { services: Services; group: Grou
     setRevisando(true);
     try {
       const web = services.web;
-      const r = await emRodada(services, groupKey(group.id), "Verificar na web", () => verificarNaWeb({ ...services, web }, groupKey(group.id), group.id));
+      const r = await emRodada(services, chave, "Verificar na web", () => verificarNaWeb({ ...services, web }, chave, group.id));
       setConv(r.conversa);
       setAviso(`Resposta revisada com ${r.fontes.length} fonte(s).`);
     } catch (e) {
@@ -89,7 +102,7 @@ export function GroupView({ services, group }: { services: Services; group: Grou
       setAviso("Essa pergunta já entrou no resumo da conversa e não dá mais para editar.");
       return;
     }
-    await services.storage.set(groupKey(group.id), r.conv);
+    await services.storage.set(chave, r.conv);
     setConv(r.conv);
     setTexto(r.pergunta.content);
     setAviso("Pergunta de volta na caixa de texto: ajuste e envie de novo.");
@@ -107,14 +120,14 @@ export function GroupView({ services, group }: { services: Services; group: Grou
   async function comando(c: "clear" | "doc") {
     setErro(null);
     setAviso(c === "clear" ? "Arquivando e limpando…" : "Gerando doc…");
-    setAviso(await emRodada(services, groupKey(group.id), c === "clear" ? "/clear: arquivar e limpar" : "/doc: gerar doc", () => topico.executar(c)));
+    setAviso(await emRodada(services, chave, c === "clear" ? "/clear: arquivar e limpar" : "/doc: gerar doc", () => topico.executar(c)));
     setMostrarAntigas(false);
   }
   // comandos vindos da paleta (Ctrl+K) para esta conversa
   useEffect(() => {
     const on = (e: Event) => {
       const d = (e as CustomEvent<{ conversa: string; comando: "clear" | "doc" }>).detail;
-      if (d?.conversa === groupKey(group.id)) void comando(d.comando);
+      if (d?.conversa === chave) void comando(d.comando);
     };
     window.addEventListener("messager-comando", on);
     return () => window.removeEventListener("messager-comando", on);
@@ -124,11 +137,35 @@ export function GroupView({ services, group }: { services: Services; group: Grou
 
   useEffect(() => {
     let vivo = true;
-    loadConversation(services.storage, groupKey(group.id)).then((c) => vivo && setConv(c));
+    loadConversation(services.storage, chave).then((c) => vivo && setConv(c));
     return () => {
       vivo = false;
     };
-  }, [services, group.id]);
+  }, [services, chave]);
+
+  const [inicialFeito, setInicialFeito] = useState(false);
+  useEffect(() => {
+    if (!inicial || inicialFeito || !conv) return;
+    setInicialFeito(true);
+    onInicialUsado?.();
+    if (!conv.mensagens.length) void enviar(inicial);
+  }, [inicial, inicialFeito, conv]);
+
+  async function alternarArquivo() {
+    if (!sessao) return;
+    if (sessao.arquivada) {
+      await services.sessoes.atualizar(sessao.id, { arquivada: false });
+      setAviso("Sessão reaberta.");
+      return;
+    }
+    setAviso("Arquivando: guardando o assunto no cérebro…");
+    try {
+      const r = await emRodada(services, chave, "Arquivar sessão", () => arquivarSessao(services, services.sessoes, sessao));
+      setAviso(r.doc ? `Arquivada. Resumo salvo no doc "${r.doc.titulo}" e no cérebro.` : "Arquivada (não havia conteúdo para resumir).");
+    } catch {
+      setAviso("Não consegui arquivar agora.");
+    }
+  }
 
   function onEvent(e: GroupEvent) {
     setProg((p) => {
@@ -139,8 +176,8 @@ export function GroupView({ services, group }: { services: Services; group: Grou
     });
   }
 
-  async function enviar() {
-    const t = texto.trim();
+  async function enviar(forcado?: string) {
+    const t = (forcado ?? texto).trim();
     if ((!t && !anexo) || prog) return;
     setErro(null);
     setAviso(null);
@@ -157,11 +194,14 @@ export function GroupView({ services, group }: { services: Services; group: Grou
     setProg({ falas: [] });
     try {
       const url = img ? await services.images.save(img.blob, img.thumb) : undefined;
-      const r = await emRodada(services, groupKey(group.id), t, () => sendGroup(services, group.id, t, onEvent, {
+      const r = await emRodada(services, chave, t, () => sendGroup(services, group.id, t, onEvent, {
+        chave,
+        forcarTier: sessao && sessao.tier !== "auto" ? sessao.tier : undefined,
         imagem: img ? { blob: img.blob, tokens: img.tokens, url } : undefined,
         diagrama,
       }));
       setConv(r.conversa);
+      if (sessao) void services.sessoes.tocar(sessao.id);
       setDiagrama(false);
       if (img) URL.revokeObjectURL(img.previewUrl);
     } catch (e) {
@@ -208,7 +248,7 @@ export function GroupView({ services, group }: { services: Services; group: Grou
         fontes: m.fontes,
         cerebro: m.cerebro,
         onEditar: deUsuario && i === ultimaPergunta ? () => void editar() : undefined,
-        onVoto: deUsuario ? undefined : async (v) => setConv(await votar(services.storage, groupKey(group.id), conv, i, v)),
+        onVoto: deUsuario ? undefined : async (v) => setConv(await votar(services.storage, chave, conv, i, v)),
       });
       pend = [];
     });
@@ -260,6 +300,10 @@ export function GroupView({ services, group }: { services: Services; group: Grou
     <div className="area-canal">
     <section className="canal">
       <header className="canal-topo">
+        {sessao ? (
+          <SessaoTopo services={services} sessao={sessao} rotuloAlvo={`#${group.nome.toLowerCase()} · ${group.membros.map(nome).join(", ")}`} onArquivar={() => void alternarArquivo()} />
+        ) : (
+          <>
         <div className="canal-titulo">
           <IconHash />
           <h1>{group.nome.toLowerCase()}</h1>
@@ -271,6 +315,8 @@ export function GroupView({ services, group }: { services: Services; group: Grou
         <p className="canal-desc">
           {group.membros.map(nome).join(", ")} · use @{group.membros[0]} para chamar alguém direto
         </p>
+          </>
+        )}
         <div className="canal-acoes">
           <button onClick={() => void comando("doc")} disabled={topico.ocupado || !!prog} title="Cria um doc do assunto atual (/doc)">
             <IconDoc /> Gerar doc

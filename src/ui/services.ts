@@ -12,6 +12,7 @@ import type { GroupDeps } from "../core/group";
 import type { WebSearch } from "../core/fontes";
 import { createWebSearch } from "../adapters/webSearch";
 import { Atividades } from "../core/atividade";
+import { SessoesStore } from "../core/sessoes";
 
 export interface Services extends GroupDeps {
   client: ClaudeClient;
@@ -24,6 +25,7 @@ export interface Services extends GroupDeps {
   /** Busca na web (Parallel Search). null: sem conector, o botão some. */
   web: WebSearch | null;
   atividades: Atividades;
+  sessoes: SessoesStore;
 }
 
 export async function createServices(): Promise<Services> {
@@ -37,8 +39,10 @@ export async function createServices(): Promise<Services> {
   const config = await loadConfig(storage).catch(() => ({ metaDiaria: 20000, pausarNaMeta: false }));
   const atividades = new Atividades();
   const nome = (id: string) => mesclado.agents.get(id)?.nome ?? ({ memoria: "Memória", visao: "Visão" } as Record<string, string>)[id] ?? id;
+  const sessoes = new SessoesStore(storage);
+  await sessoes.carregar(mesclado.agents, mesclado.groups).catch(() => undefined);
   const services: Services = {
-    client, storage, log, images, config, web: null, atividades,
+    client, storage, log, images, config, web: null, atividades, sessoes,
     agents: mesclado.agents, groups: mesclado.groups, memory: new MemoryStore(storage),
     metered: createMeteredClient(client, log, { atividades, nome }),
   };
