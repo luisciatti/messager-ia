@@ -19,9 +19,25 @@ import { removeCustomAgent } from "../core/customAgents";
 import { votar } from "../core/feedback";
 import { precisaFontes, SemFontesError, ultimaResposta, verificarNaWeb } from "../core/fontes";
 import { useWeb } from "./useWeb";
+import type { Sessao } from "../core/sessoes";
+import { SessaoTopo } from "./SessaoTopo";
+import { arquivarSessao } from "../core/arquivar";
 import { WebSearchError } from "../adapters/webSearch";
 
-export function ChatView({ services, agent, onRemovido }: { services: Services; agent: AgentDef; onRemovido?: () => void }) {
+export function ChatView({
+  services, agent, onRemovido, chave: chaveProp, sessao, inicial, onInicialUsado,
+}: {
+  services: Services;
+  agent: AgentDef;
+  onRemovido?: () => void;
+  /** Conversa (sessão). Padrão: a conversa geral do agente. */
+  chave?: string;
+  sessao?: Sessao;
+  /** Primeira mensagem vinda da tela inicial: é enviada assim que a sessão abre. */
+  inicial?: string;
+  onInicialUsado?: () => void;
+}) {
+  const chave = chaveProp ?? directKey(agent.id);
   const custom = (agent as { custom?: boolean }).custom === true;
   const [confirmar, setConfirmar] = useState(false);
 
@@ -47,19 +63,19 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
   const [diagrama, setDiagrama] = useState(false);
   const [anexoEnviado, setAnexoEnviado] = useState<Anexo | null>(null);
   const [mostrarAntigas, setMostrarAntigas] = useState(false);
-  const topico = useTopic(services, directKey(agent.id), agent.id, setConv);
+  const topico = useTopic(services, chave, agent.id, setConv);
 
   async function comando(c: "clear" | "doc") {
     setErro(null);
     setAviso(c === "clear" ? "Arquivando e limpando…" : "Gerando doc…");
-    setAviso(await emRodada(services, directKey(agent.id), c === "clear" ? "/clear: arquivar e limpar" : "/doc: gerar doc", () => topico.executar(c)));
+    setAviso(await emRodada(services, chave, c === "clear" ? "/clear: arquivar e limpar" : "/doc: gerar doc", () => topico.executar(c)));
     setMostrarAntigas(false);
   }
   // comandos vindos da paleta (Ctrl+K) para esta conversa
   useEffect(() => {
     const on = (e: Event) => {
       const d = (e as CustomEvent<{ conversa: string; comando: "clear" | "doc" }>).detail;
-      if (d?.conversa === directKey(agent.id)) void comando(d.comando);
+      if (d?.conversa === chave) void comando(d.comando);
     };
     window.addEventListener("messager-comando", on);
     return () => window.removeEventListener("messager-comando", on);
@@ -68,16 +84,41 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
 
   useEffect(() => {
     let vivo = true;
-    loadConversation(services.storage, directKey(agent.id)).then((c) => vivo && setConv(c));
+    loadConversation(services.storage, chave).then((c) => vivo && setConv(c));
     return () => {
       vivo = false;
     };
-  }, [services, agent.id]);
+  }, [services, chave]);
+
+  // mensagem vinda da tela inicial: envia uma vez, assim que a conversa carregar
+  const [inicialFeito, setInicialFeito] = useState(false);
+  useEffect(() => {
+    if (!inicial || inicialFeito || !conv) return;
+    setInicialFeito(true);
+    onInicialUsado?.();
+    if (!conv.mensagens.length) void enviar(true, inicial);
+  }, [inicial, inicialFeito, conv]);
+
+  async function alternarArquivo() {
+    if (!sessao) return;
+    if (sessao.arquivada) {
+      await services.sessoes.atualizar(sessao.id, { arquivada: false });
+      setAviso("Sessão reaberta.");
+      return;
+    }
+    setAviso("Arquivando: guardando o assunto no cérebro…");
+    try {
+      const r = await emRodada(services, chave, "Arquivar sessão", () => arquivarSessao(services, services.sessoes, sessao));
+      setAviso(r.doc ? `Arquivada. Resumo salvo no doc "${r.doc.titulo}" e no cérebro.` : "Arquivada (não havia conteúdo para resumir).");
+    } catch {
+      setAviso("Não consegui arquivar agora.");
+    }
+  }
 
   const enviando = parcial !== null;
 
-  async function enviar(ignorarFixada = false) {
-    const t = texto.trim();
+  async function enviar(ignorarFixada = false, forcado?: string) {
+    const t = (forcado ?? texto).trim();
     if ((!t && !anexo && !arquivo) || enviando) return;
     setErro(null);
     setAviso(null);
@@ -105,11 +146,14 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
     setParcial("");
     try {
       const url = img ? await services.images.save(img.blob, img.thumb) : undefined;
-      const r = await emRodada(services, directKey(agent.id), t, () => sendDirect(services, agent.id, t, setParcial, {
+      const r = await emRodada(services, chave, t, () => sendDirect(services, agent.id, t, setParcial, {
         imagem: img ? { blob: img.blob, tokens: img.tokens, url } : undefined,
         diagrama,
         arquivo: arq ?? undefined,
+        chave,
+        forcarTier: sessao && sessao.tier !== "auto" ? sessao.tier : undefined,
       }));
+      if (sessao) void services.sessoes.tocar(sessao.id);
       setConv(r.conversa);
       setDiagrama(false);
       if (img) URL.revokeObjectURL(img.previewUrl);
@@ -149,11 +193,11 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
     setConv({ ...conv, mensagens: conv.mensagens.slice(0, -2) });
     setParcial("");
     try {
-      const r = await emRodada(services, directKey(agent.id), "Refazer no modelo padrão", () => retryLast(services, agent.id, "default", setParcial));
+      const r = await emRodada(services, chave, "Refazer no modelo padrão", () => retryLast(services, agent.id, "default", setParcial, chave));
       setConv(r.conversa);
     } catch {
       setErro("Não consegui refazer agora.");
-      setConv(await loadConversation(services.storage, directKey(agent.id)));
+      setConv(await loadConversation(services.storage, chave));
     } finally {
       setParcial(null);
       setEnviado(null);
@@ -169,7 +213,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
     setVerificando(true);
     try {
       const web = services.web;
-      const r = await emRodada(services, directKey(agent.id), "Verificar na web", () => verificarNaWeb({ ...services, web }, directKey(agent.id)));
+      const r = await emRodada(services, chave, "Verificar na web", () => verificarNaWeb({ ...services, web }, chave));
       setConv(r.conversa);
       setAviso(`Resposta revisada com ${r.fontes.length} fonte(s).`);
     } catch (e) {
@@ -187,7 +231,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
       setAviso("Essa pergunta já entrou no resumo da conversa e não dá mais para editar.");
       return;
     }
-    await services.storage.set(directKey(agent.id), r.conv);
+    await services.storage.set(chave, r.conv);
     setConv(r.conv);
     setTexto(r.pergunta.content);
     setArquivo(r.pergunta.arquivo ?? null);
@@ -204,7 +248,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
   }
 
   async function usarFixada(f: Fixada) {
-    setConv(await useSaved(services, agent.id, texto.trim(), f));
+    setConv(await useSaved(services, agent.id, texto.trim(), f, chave));
     setTexto("");
     setSugestao(null);
     setAviso("Resposta reaproveitada: 0 tokens.");
@@ -236,7 +280,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
       };
       if (deUsuario && i === ultimaPergunta) row.onEditar = () => void editar();
       if (!deUsuario && !m.reaproveitada) {
-        row.onVoto = async (v) => setConv(await votar(services.storage, directKey(agent.id), conv, i, v));
+        row.onVoto = async (v) => setConv(await votar(services.storage, chave, conv, i, v));
       }
       if (!deUsuario && m.tier === "quick" && i === conv.mensagens.length - 1 && !conv.mensagens[i - 1]?.imagem) {
         row.onRefazer = () => void refazer();
@@ -273,11 +317,17 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
     <div className="area-canal">
     <section className="canal">
       <header className="canal-topo">
-        <div className="canal-titulo">
-          <Avatar id={agent.id} label={agent.nome} size={24} />
-          <h1>{agent.nome}</h1>
-        </div>
-        <p className="canal-desc">{agent.skills.join(" · ")}</p>
+        {sessao ? (
+          <SessaoTopo services={services} sessao={sessao} rotuloAlvo={agent.nome} onArquivar={() => void alternarArquivo()} />
+        ) : (
+          <>
+            <div className="canal-titulo">
+              <Avatar id={agent.id} label={agent.nome} size={24} />
+              <h1>{agent.nome}</h1>
+            </div>
+            <p className="canal-desc">{agent.skills.join(" · ")}</p>
+          </>
+        )}
         <div className="canal-acoes">
           <button onClick={() => void comando("doc")} disabled={topico.ocupado || enviando} title="Cria um doc do assunto atual (/doc)">
             <IconDoc /> Gerar doc

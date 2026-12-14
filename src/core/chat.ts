@@ -158,6 +158,8 @@ export interface SendOptions {
   ferramentas?: boolean;
   /** Arquivo de texto anexado (já cortado com teto de tokens). */
   arquivo?: ArquivoTexto;
+  /** Chave da conversa (sessão). Padrão: a conversa geral do agente/grupo. */
+  chave?: string;
 }
 
 export type SendResultModelo = { docSalvo?: Doc };
@@ -172,7 +174,7 @@ export async function sendDirect(
   const agent = deps.agents.get(agentId);
   if (!agent) throw new Error(`agente desconhecido: ${agentId}`);
 
-  const key = directKey(agentId);
+  const key = opts.chave ?? directKey(agentId);
   let conv = await loadConversation(deps.storage, key);
   const budget = new BudgetTracker(DIRECT_BUDGET);
   // /rca, /runbook, /mudanca: o formato do processo entra na regra; o resultado vira doc
@@ -238,8 +240,8 @@ export async function sendDirect(
 }
 
 /** Reaproveita uma resposta fixada: nenhuma chamada ao Claude. */
-export async function useSaved(deps: ChatDeps, agentId: string, texto: string, fixada: Fixada): Promise<Conversation> {
-  const key = directKey(agentId);
+export async function useSaved(deps: ChatDeps, agentId: string, texto: string, fixada: Fixada, chave?: string): Promise<Conversation> {
+  const key = chave ?? directKey(agentId);
   const now = Date.now();
   const conv = appendMessages(
     await loadConversation(deps.storage, key),
@@ -256,8 +258,9 @@ export async function retryLast(
   agentId: string,
   tier: ModelTier,
   onText?: (t: string) => void,
+  chave?: string,
 ): Promise<SendResult> {
-  const key = directKey(agentId);
+  const key = chave ?? directKey(agentId);
   const conv = await loadConversation(deps.storage, key);
   const n = conv.mensagens.length;
   const pergunta = conv.mensagens[n - 2];
@@ -265,5 +268,5 @@ export async function retryLast(
     throw new Error("nada para refazer");
   }
   await deps.storage.set(key, { ...conv, mensagens: conv.mensagens.slice(0, -2), compactadoAte: Math.min(conv.compactadoAte, n - 2) });
-  return sendDirect(deps, agentId, pergunta.content, onText, { forcarTier: tier });
+  return sendDirect(deps, agentId, pergunta.content, onText, { forcarTier: tier, chave: key, arquivo: pergunta.arquivo });
 }

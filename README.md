@@ -34,6 +34,13 @@ npm run build      # gera dist/ para publicar no artifact
 
 ## Funcionalidades
 
+- **Sessões** (`src/core/sessoes.ts`): uma conversa por tarefa, embaixo de cada agente ou
+  do #grupo, com projeto e modelo próprios. A tela **Início (ADM)** cria a sessão e, em
+  "ADM escolhe", decide o agente: pelo nome ou pelas skills, sem gastar tokens, e na dúvida
+  numa chamada leve do moderador. Clicar num agente abre o início dele. Arquivar guarda o
+  assunto no cérebro com um doc de resumo obrigatório, e as mensagens ficam para reabrir.
+  Sessões paradas há 7 dias são arquivadas sozinhas, no máximo 3 por abertura.
+
 - **Interface estilo VS Code**: barra de atividades, explorador (conversas e cérebro em
   árvore), abas com tela dividida (Ctrl+\), painel inferior de atividade em formato de log
   (Ctrl+J), barra de status com os indicadores, paleta de comandos (Ctrl+K) e temas

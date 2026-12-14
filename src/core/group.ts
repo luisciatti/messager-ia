@@ -79,7 +79,7 @@ export async function sendGroup(
   const group = deps.groups.get(groupId);
   if (!group) throw new Error(`grupo desconhecido: ${groupId}`);
   const budget = new BudgetTracker(opts.imagem ? GROUP_IMAGE_BUDGET : GROUP_BUDGET);
-  const key = groupKey(groupId);
+  const key = opts.chave ?? groupKey(groupId);
   let conv = await loadConversation(deps.storage, key);
   let texto = textoOriginal || (opts.imagem ? IMAGE_ONLY_TEXT : "");
 
@@ -134,7 +134,7 @@ export async function sendGroup(
       req: {
         system,
         messages: contexto,
-        modelTier: simples ? "quick" : agent.tier,
+        modelTier: opts.forcarTier ?? (simples ? "quick" : agent.tier),
         images: imagemDireta ? [imagemDireta.blob] : undefined,
         imageTokens: imagemDireta?.tokens,
       },
@@ -184,7 +184,7 @@ export async function sendGroup(
       {
         system: buildSystemPrompt(synth, "direto") + (opts.diagrama ? `\n${DIAGRAM_RULE}` : ""),
         messages: [{ role: "user", content: `Pergunta: ${texto}\n\nFalas:\n${falasTxt}` }],
-        modelTier: simples ? "quick" : synth.tier,
+        modelTier: opts.forcarTier ?? (simples ? "quick" : synth.tier),
         onText: (t) => onEvent?.({ tipo: "sintese", texto: t }),
       },
       { agentId: SYNTH_ID, groupId, reason: "sintese" },
