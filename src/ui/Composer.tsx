@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { IconDiagram, IconImage, IconSend } from "./icons";
 import { imageFromClipboard, prepareImage, type Anexo } from "./prepareImage";
 import { MODELOS } from "../core/modelos";
+import { ARQUIVO_MAX_BYTES, ArquivoInvalidoError, EXTENSOES_TEXTO, ehTexto, prepararTexto, type ArquivoTexto } from "../core/arquivos";
 
 const COMANDOS = [
   { id: "clear" as const, nomes: ["/clear", "/limpar"], desc: "limpa a conversa e guarda o que importa na memória" },
@@ -21,6 +22,9 @@ export function Composer(props: {
   onComando?: (c: "clear" | "doc") => void;
   /** Mostra /rca, /runbook e /mudanca nas sugestões (só no 1:1). */
   modelos?: boolean;
+  /** Anexo de texto (log, YAML, Terraform…). Sem essas props, só imagem. */
+  arquivo?: ArquivoTexto | null;
+  onArquivo?: (a: ArquivoTexto | null) => void;
 }) {
   const { valor, placeholder, desabilitado, anexo, diagrama, onChange, onAnexo, onDiagrama, onEnviar, onComando } = props;
   const inputRef = useRef<HTMLInputElement>(null);
@@ -31,6 +35,22 @@ export function Composer(props: {
   async function anexar(file: File | null | undefined) {
     if (!file) return;
     setErro(null);
+    if (!file.type.startsWith("image/")) {
+      if (!props.onArquivo || !ehTexto(file.name, file.type)) {
+        setErro(props.onArquivo ? "Tipo de arquivo não suportado (aceita imagem e texto: log, yaml, tf, json…)." : "Aqui só dá para anexar imagem.");
+        return;
+      }
+      if (file.size > ARQUIVO_MAX_BYTES) {
+        setErro("Arquivo grande demais (máx. 2 MB).");
+        return;
+      }
+      try {
+        props.onArquivo(prepararTexto(file.name, await file.text()));
+      } catch (e) {
+        setErro(e instanceof ArquivoInvalidoError ? e.message : "Não consegui ler esse arquivo.");
+      }
+      return;
+    }
     setProcessando(true);
     try {
       if (anexo) URL.revokeObjectURL(anexo.previewUrl);
@@ -43,7 +63,7 @@ export function Composer(props: {
   }
 
   // Não envia enquanto a imagem está sendo reduzida (senão sairia sem ela).
-  const podeEnviar = !desabilitado && !processando && (!!valor.trim() || !!anexo);
+  const podeEnviar = !desabilitado && !processando && (!!valor.trim() || !!anexo || !!props.arquivo);
   const comando = COMANDOS.find((c) => c.nomes.includes(valor.trim().toLowerCase()));
   const digitado = valor.trim().toLowerCase();
   const sugerir = onComando && valor.startsWith("/") && !valor.includes(" ") && !anexo;
@@ -100,9 +120,19 @@ export function Composer(props: {
         onDrop={(e) => {
           e.preventDefault();
           setArrastando(false);
-          void anexar(imageFromClipboard(e));
+          void anexar(imageFromClipboard(e) ?? e.dataTransfer.files[0]);
         }}
       >
+        {props.arquivo && (
+          <div className="anexo anexo-texto">
+            <span className="anexo-icone">📄</span>
+            <span>
+              <strong>{props.arquivo.nome}</strong> · ~{props.arquivo.tokens} tok
+              {props.arquivo.cortado ? ` (cortado: ${props.arquivo.linhasOmitidas || "trecho"} linhas omitidas no meio)` : ""}
+            </span>
+            <button type="button" aria-label="Remover arquivo" onClick={() => props.onArquivo?.(null)}>×</button>
+          </div>
+        )}
         {anexo && (
           <div className="anexo">
             <img src={anexo.previewUrl} alt="Imagem anexada" />
@@ -141,7 +171,7 @@ export function Composer(props: {
         />
         <div className="composer-rodape">
           <div className="composer-ferramentas">
-            <button type="button" className="ferramenta" title="Anexar imagem (ou cole com Ctrl+V)" aria-label="Anexar imagem" onClick={() => inputRef.current?.click()}>
+            <button type="button" className="ferramenta" title={props.onArquivo ? "Anexar imagem ou arquivo de texto (log, yaml, tf…)" : "Anexar imagem (ou cole com Ctrl+V)"} aria-label="Anexar arquivo" onClick={() => inputRef.current?.click()}>
               <IconImage />
             </button>
             <button
@@ -156,7 +186,7 @@ export function Composer(props: {
             <input
               ref={inputRef}
               type="file"
-              accept="image/*"
+              accept={props.onArquivo ? `image/*,${EXTENSOES_TEXTO.join(",")}` : "image/*"}
               hidden
               onChange={(e) => {
                 void anexar(e.target.files?.[0]);

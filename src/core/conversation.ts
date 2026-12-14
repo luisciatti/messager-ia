@@ -10,6 +10,7 @@
 import type { AskRequest, ChatMessage, ModelTier } from "../adapters/claude";
 import type { ImagemSalva } from "./images";
 import { parseExtracao, regraExtracao, type Extracao } from "./cerebro";
+import { blocoArquivo, type ArquivoTexto } from "./arquivos";
 
 export const KEEP_LAST = 6;
 export const COMPACT_AT = 14;
@@ -42,6 +43,8 @@ export interface StoredMessage {
   cerebro?: { usados: string[]; salvos?: string[] };
   /** Ferramentas que o agente usou nesta resposta (ex.: "abrir_doc: runbook 502"). */
   ferramentas?: string[];
+  /** Arquivo de texto anexado (já cortado). Vai no contexto junto com a mensagem. */
+  arquivo?: ArquivoTexto;
 }
 
 export interface Conversation {
@@ -79,7 +82,11 @@ export function buildContext(conv: Conversation, userText: string): ChatMessage[
   const recent = conv.mensagens
     .slice(conv.compactadoAte)
     .filter((m) => !m.interna)
-    .map(({ role, content, imagem }) => ({ role, content: imagem ? `${imageMarker(imagem)}${content ? `\n${content}` : ""}` : content }));
+    .map(({ role, content, imagem, arquivo }) => {
+      let c = imagem ? `${imageMarker(imagem)}${content ? `\n${content}` : ""}` : content;
+      if (arquivo) c = `${blocoArquivo(arquivo)}\n\n${c}`;
+      return { role, content: c };
+    });
   const msgs = normalize([...recent, { role: "user", content: userText }]);
   if (conv.resumo) {
     msgs[0] = { ...msgs[0], content: `<resumo_anterior>\n${conv.resumo}\n</resumo_anterior>\n\n${msgs[0].content}` };

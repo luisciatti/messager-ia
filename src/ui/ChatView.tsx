@@ -11,6 +11,7 @@ import { IconBroom, IconDoc } from "./icons";
 import { useTopic } from "./useTopic";
 import { MessageList, type Row } from "./MessageList";
 import type { Anexo } from "./prepareImage";
+import type { ArquivoTexto } from "../core/arquivos";
 import { emRodada, bloqueioMeta, recarregarAgentes, type Services } from "./services";
 import { removeCustomAgent } from "../core/customAgents";
 import { votar } from "../core/feedback";
@@ -39,6 +40,8 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
   const [sugestao, setSugestao] = useState<Fixada | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [anexo, setAnexo] = useState<Anexo | null>(null);
+  const [arquivo, setArquivo] = useState<ArquivoTexto | null>(null);
+  const [arquivoEnviado, setArquivoEnviado] = useState<ArquivoTexto | null>(null);
   const [diagrama, setDiagrama] = useState(false);
   const [anexoEnviado, setAnexoEnviado] = useState<Anexo | null>(null);
   const [mostrarAntigas, setMostrarAntigas] = useState(false);
@@ -73,7 +76,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
 
   async function enviar(ignorarFixada = false) {
     const t = texto.trim();
-    if ((!t && !anexo) || enviando) return;
+    if ((!t && !anexo && !arquivo) || enviando) return;
     setErro(null);
     setAviso(null);
     const bloqueio = bloqueioMeta(services);
@@ -81,7 +84,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
       setErro(bloqueio);
       return;
     }
-    if (!ignorarFixada && !anexo && !t.startsWith("/")) {
+    if (!ignorarFixada && !anexo && !arquivo && !t.startsWith("/")) {
       const f = findFixada((await services.memory.load()).fixadas, agent.id, t);
       if (f) {
         setSugestao(f);
@@ -94,12 +97,16 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
     const img = anexo;
     setAnexoEnviado(img);
     setAnexo(null);
+    const arq = arquivo;
+    setArquivoEnviado(arq);
+    setArquivo(null);
     setParcial("");
     try {
       const url = img ? await services.images.save(img.blob, img.thumb) : undefined;
       const r = await emRodada(services, directKey(agent.id), t, () => sendDirect(services, agent.id, t, setParcial, {
         imagem: img ? { blob: img.blob, tokens: img.tokens, url } : undefined,
         diagrama,
+        arquivo: arq ?? undefined,
       }));
       setConv(r.conversa);
       setDiagrama(false);
@@ -117,6 +124,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
     } catch (e) {
       setTexto(t);
       setAnexo(img);
+      setArquivo(arq);
       setErro(
         e instanceof BudgetExceededError || e instanceof ImagesUnsupportedError
           ? e.message
@@ -126,6 +134,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
       setParcial(null);
       setEnviado(null);
       setAnexoEnviado(null);
+      setArquivoEnviado(null);
     }
   }
 
@@ -197,6 +206,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
         fontes: m.fontes,
         cerebro: m.cerebro,
         ferramentas: m.ferramentas,
+        arquivo: m.arquivo ? { nome: m.arquivo.nome, tokens: m.arquivo.tokens, cortado: m.arquivo.cortado, texto: m.arquivo.texto } : undefined,
       };
       if (!deUsuario && !m.reaproveitada) {
         row.onVoto = async (v) => setConv(await votar(services.storage, directKey(agent.id), conv, i, v));
@@ -226,6 +236,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
         {
           key: "p-user", autorId: "voce", autorNome: "Você", at: Date.now(), texto: enviado ?? "", pendente: true,
           imagemUrl: anexoEnviado?.thumb, imagemTokens: anexoEnviado?.tokens,
+          arquivo: arquivoEnviado ?? undefined,
         },
         { key: "p-agent", autorId: agent.id, autorNome: agent.nome, at: Date.now(), texto: parcial || "digitando…", pendente: !parcial },
       ]
@@ -287,6 +298,8 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
         placeholder={`Pergunte a ${agent.nome}, ou digite / para comandos`}
         desabilitado={enviando || topico.ocupado}
         anexo={anexo}
+        arquivo={arquivo}
+        onArquivo={setArquivo}
         diagrama={diagrama}
         onAnexo={setAnexo}
         onDiagrama={setDiagrama}

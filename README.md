@@ -80,6 +80,10 @@ npm run build      # gera dist/ para publicar no artifact
   cartões são gerados numa chamada leve para até 5 conceitos; revisar não gasta tokens. A
   barra de status mostra quantos estão para revisar.
 
+- **Anexar texto** (`src/core/arquivos.ts`): logs, YAML, Terraform e JSON são lidos no
+  navegador. Até ~1.500 tokens vão inteiros; acima disso ficam o começo e o fim, onde
+  costuma estar o erro, com as linhas omitidas marcadas. Disponível no 1:1.
+
 ## Tokens
 
 Toda chamada ao Claude passa por `src/core/metered.ts`:

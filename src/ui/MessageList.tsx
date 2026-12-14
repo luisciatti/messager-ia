@@ -35,6 +35,7 @@ export interface Row {
   fontes?: { url: string; titulo: string; data?: string }[];
   cerebro?: { usados: string[]; salvos?: string[] };
   ferramentas?: string[];
+  arquivo?: { nome: string; tokens: number; cortado: boolean; texto: string };
 }
 
 const hora = (ms: number) => new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -100,6 +101,18 @@ function Fontes({ fontes }: { fontes: NonNullable<Row["fontes"]> }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+function ArquivoAnexado({ a }: { a: NonNullable<Row["arquivo"]> }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <div className="vc-arquivo">
+      <button onClick={() => setAberto((x) => !x)} aria-expanded={aberto}>
+        <IconChevron aberto={aberto} /> 📄 {a.nome} · ~{a.tokens} tok{a.cortado ? " (cortado)" : ""}
+      </button>
+      {aberto && <pre className="md-code">{a.texto}</pre>}
+    </div>
   );
 }
 
@@ -192,6 +205,7 @@ export function MessageList({
                     ? <img className="msg-img" src={safeImageUrl(r.imagemUrl)} alt="Imagem enviada" />
                     : <span className="tag">imagem · ~{r.imagemTokens} tok</span>
                 )}
+                {r.arquivo && <ArquivoAnexado a={r.arquivo} />}
                 {r.cerebro && (r.cerebro.usados.length > 0 || (r.cerebro.salvos?.length ?? 0) > 0) && <ChipsCerebro c={r.cerebro} />}
                 {r.ferramentas && r.ferramentas.length > 0 && (
                   <p className="vc-ferramentas" title="Ferramentas que o agente usou nesta resposta">

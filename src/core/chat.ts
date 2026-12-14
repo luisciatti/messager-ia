@@ -23,6 +23,7 @@ import { memoryBlock, searchDocs, type Fixada, type MemoryStore } from "./memory
 import type { Atividades } from "./atividade";
 import { criarFerramentas, FERRAMENTAS_RULE } from "./ferramentas";
 import { detectarModelo, separarTitulo } from "./modelos";
+import { blocoArquivo, type ArquivoTexto } from "./arquivos";
 import type { Doc } from "./memory";
 import type { WebSearch } from "./fontes";
 import { aprender, blocoCerebro, buscarCerebro, marcarUso, nomesRelevantes, type Neuronio } from "./cerebro";
@@ -155,6 +156,8 @@ export interface SendOptions {
   forcarTier?: ModelTier;
   /** Agente pode usar ferramentas (cérebro, docs, web). Padrão: sim. */
   ferramentas?: boolean;
+  /** Arquivo de texto anexado (já cortado com teto de tokens). */
+  arquivo?: ArquivoTexto;
 }
 
 export type SendResultModelo = { docSalvo?: Doc };
@@ -177,9 +180,10 @@ export async function sendDirect(
   const usarFerramentas = opts.ferramentas !== false;
   const kit = usarFerramentas ? criarFerramentas(deps, agentId) : null;
   const base = buildSystemPrompt(agent, "direto") + (opts.diagrama ? `\n${DIAGRAM_RULE}` : "") + (kit ? `\n${FERRAMENTAS_RULE}` : "") + (modelo ? `\n${modelo.modelo.regra}` : "");
-  const consulta = modelo ? modelo.descricao : texto;
+  const consulta = modelo ? modelo.descricao : texto || (opts.arquivo ? `${opts.arquivo.nome} ${opts.arquivo.texto.slice(-500)}` : "");
   const { system, notasUsadas, docsUsados, neuroniosUsados } = await systemWithMemory(deps, base, consulta);
-  const pergunta = texto || (opts.imagem ? IMAGE_ONLY_TEXT : "");
+  const semTexto = opts.imagem ? IMAGE_ONLY_TEXT : opts.arquivo ? "Analise o arquivo anexado: aponte o que importa (erros, riscos) e o próximo passo." : "";
+  const pergunta = opts.arquivo ? `${blocoArquivo(opts.arquivo)}\n\n${texto || semTexto}` : texto || semTexto;
   const roteado = opts.forcarTier ?? routeTier(texto, agent.tier, { imagem: !!opts.imagem, diagrama: opts.diagrama });
   const tier = modelo && roteado === "quick" ? "default" : roteado; // documento de trabalho nunca no modelo leve
 
@@ -206,6 +210,7 @@ export async function sendDirect(
       content: texto,
       at: now,
       imagem: opts.imagem ? { url: opts.imagem.url, tokens: opts.imagem.tokens } : undefined,
+      arquivo: opts.arquivo,
     },
     {
       role: "assistant", content: res.text, at: now, agentId, tokens: estimateTokens(res.text), tier,
