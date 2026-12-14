@@ -104,9 +104,9 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
       setConv(r.conversa);
       setDiagrama(false);
       if (img) URL.revokeObjectURL(img.previewUrl);
+      // os neurônios usados já aparecem na própria resposta; aqui só o que não aparece lá
       const partes = [
-        r.neuroniosUsados.length ? `usou ${r.neuroniosUsados.length} neurônio(s)` : "",
-        ...r.docsUsados.map((d) => `doc "${d}"`),
+        ...r.docsUsados.map((d) => `consultou o doc "${d}"`),
         r.salvos.length ? `+${r.salvos.length} neurônio(s) salvo(s)` : "",
       ].filter(Boolean);
       if (partes.length) setAviso(`Cérebro: ${partes.join(", ")}.`);
@@ -279,7 +279,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
 
       <Composer
         valor={texto}
-        placeholder={`Mensagem para ${agent.nome}`}
+        placeholder={`Pergunte a ${agent.nome}, ou digite / para comandos`}
         desabilitado={enviando || topico.ocupado}
         anexo={anexo}
         diagrama={diagrama}

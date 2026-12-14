@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar } from "./Avatar";
-import { IconDown, IconPin, IconUp } from "./icons";
-import { Markdown } from "./Markdown";
+import { IconCopy, IconChevron, IconDown, IconPin, IconUp } from "./icons";
+import { copiar, Markdown } from "./Markdown";
 import { safeImageUrl } from "../adapters/imageStore";
 
 export interface ThreadItem {
@@ -102,13 +102,30 @@ function Fontes({ fontes }: { fontes: NonNullable<Row["fontes"]> }) {
   );
 }
 
+function BotaoCopiar({ texto }: { texto: string }) {
+  const [ok, setOk] = useState<boolean | null>(null);
+  return (
+    <button
+      onClick={async () => {
+        setOk(await copiar(texto));
+        setTimeout(() => setOk(null), 1500);
+      }}
+      title={ok === null ? "Copiar resposta" : ok ? "Copiado" : "Não deu para copiar"}
+      aria-label="Copiar resposta"
+    >
+      {ok ? "✓" : <IconCopy />}
+    </button>
+  );
+}
+
 function ChipsCerebro({ c }: { c: NonNullable<Row["cerebro"]> }) {
   const [aberto, setAberto] = useState(false);
   const salvos = c.salvos ?? [];
   return (
     <div className="chips-cerebro">
       <button onClick={() => setAberto((a) => !a)} aria-expanded={aberto} title="Ver quais neurônios">
-        {c.usados.length > 0 && <span className="chip chip-usou">usou {c.usados.length} neurônio{c.usados.length > 1 ? "s" : ""}</span>}
+        <IconChevron aberto={aberto} />
+        {c.usados.length > 0 && <span>Usou {c.usados.length} neurônio{c.usados.length > 1 ? "s" : ""} do cérebro</span>}
         {salvos.length > 0 && <span className="chip chip-salvou">+{salvos.length} salvo{salvos.length > 1 ? "s" : ""}</span>}
       </button>
       {aberto && (
@@ -150,7 +167,6 @@ export function MessageList({
       {rows.map((r, i) => {
         const ant = rows[i - 1];
         const novoDia = !ant || dia(ant.at) !== dia(r.at);
-        const compacta = !novoDia && ant && ant.autorId === r.autorId && r.at - ant.at < 5 * 60_000 && !ant.thread && !r.onVoto;
         return (
           <div key={r.key}>
             {novoDia && (
@@ -158,66 +174,49 @@ export function MessageList({
                 <span>{dia(r.at)}</span>
               </div>
             )}
-            <article className={`msg ${compacta ? "compacta" : ""} ${r.pendente ? "pendente" : ""}`}>
-              <div className="msg-lado">
-                {compacta ? <time className="msg-hora-lado">{hora(r.at)}</time> : <Avatar id={r.autorId} label={r.autorId === "voce" ? "Eu" : r.autorNome} />}
-              </div>
-              <div className="msg-corpo">
-                {!compacta && (
-                  <header>
-                    <strong>{r.autorNome}</strong>
-                    <time>{hora(r.at)}</time>
-                    {r.tokens !== undefined && !r.reaproveitada && <span className="meta">~{r.tokens} tok</span>}
-                    {r.reaproveitada && <span className="tag">reaproveitada · 0 tok</span>}
-                    {r.leve && <span className="tag" title="Respondido pelo modelo mais leve (mais rápido)">modelo leve</span>}
-                    {r.feedback && <span className="voto-dado" aria-label={r.feedback === 1 ? "Você aprovou" : "Você reprovou"}>{r.feedback === 1 ? <IconUp /> : <IconDown />}</span>}
-                  </header>
-                )}
+            <article className={`vc-msg ${r.autorId === "voce" ? "vc-user" : "vc-agente"} ${r.pendente ? "pendente" : ""}`}>
+              <header className="vc-cab">
+                <Avatar id={r.autorId} label={r.autorId === "voce" ? "Eu" : r.autorNome} size={18} />
+                <strong>{r.autorNome}</strong>
+                {r.leve && <span className="tag" title="Respondido pelo modelo mais leve (mais rápido)">modelo leve</span>}
+                {r.reaproveitada && <span className="tag">reaproveitada · 0 tok</span>}
+                <span className="vc-meta">
+                  {r.tokens !== undefined && !r.reaproveitada && <>~{r.tokens} tok · </>}
+                  <time>{hora(r.at)}</time>
+                </span>
+              </header>
+              <div className="vc-corpo">
                 {r.imagemTokens !== undefined && (
                   safeImageUrl(r.imagemUrl)
                     ? <img className="msg-img" src={safeImageUrl(r.imagemUrl)} alt="Imagem enviada" />
                     : <span className="tag">imagem · ~{r.imagemTokens} tok</span>
                 )}
-                {r.texto && <Markdown texto={r.texto} />}
-                {r.fontes && r.fontes.length > 0 && <Fontes fontes={r.fontes} />}
                 {r.cerebro && (r.cerebro.usados.length > 0 || (r.cerebro.salvos?.length ?? 0) > 0) && <ChipsCerebro c={r.cerebro} />}
+                {r.texto && (r.autorId === "voce" ? <p className="vc-texto-user">{r.texto}</p> : <Markdown texto={r.texto} />)}
+                {r.fontes && r.fontes.length > 0 && <Fontes fontes={r.fontes} />}
                 {r.thread && r.thread.length > 0 && <Thread itens={r.thread} />}
-                {r.onVerificar && (
-                  <button
-                    className={`refazer ${r.verificarDestaque ? "destaque" : ""}`}
-                    onClick={r.onVerificar}
-                    title="Busca fontes reais no Parallel Search e revisa a resposta com citações (~1 mil tokens)"
-                  >
-                    🔎 Verificar na web
-                  </button>
-                )}
-                {r.onReplica && (
-                  <button className="refazer" onClick={r.onReplica} title="Os agentes revisam esta resposta; só falam se discordarem (2 a 4 chamadas)">
-                    Pedir réplica
-                  </button>
-                )}
-                {r.onRefazer && (
-                  <button className="refazer" onClick={r.onRefazer} title="Pergunta de novo no modelo padrão (1 chamada a mais)">
-                    Refazer no modelo padrão
-                  </button>
-                )}
               </div>
-              {(r.onPin || r.onVoto) && (
-                <div className="msg-acoes">
+              {r.autorId !== "voce" && !r.pendente && (
+                <div className="vc-acoes">
+                  <BotaoCopiar texto={r.texto} />
                   {r.onVoto && (
                     <>
-                      <button className={r.feedback === 1 ? "marcado" : ""} onClick={() => r.onVoto!(1)} title="Boa resposta" aria-label="Boa resposta" aria-pressed={r.feedback === 1}>
-                        <IconUp />
-                      </button>
-                      <button className={r.feedback === -1 ? "marcado" : ""} onClick={() => r.onVoto!(-1)} title="Resposta ruim" aria-label="Resposta ruim" aria-pressed={r.feedback === -1}>
-                        <IconDown />
-                      </button>
+                      <button className={r.feedback === 1 ? "marcado" : ""} onClick={() => r.onVoto!(1)} title="Boa resposta" aria-label="Boa resposta" aria-pressed={r.feedback === 1}><IconUp /></button>
+                      <button className={r.feedback === -1 ? "marcado" : ""} onClick={() => r.onVoto!(-1)} title="Resposta ruim" aria-label="Resposta ruim" aria-pressed={r.feedback === -1}><IconDown /></button>
                     </>
                   )}
-                  {r.onPin && (
-                    <button onClick={r.onPin} title="Fixar resposta na memória" aria-label="Fixar resposta na memória">
-                      <IconPin />
+                  {r.onPin && <button onClick={r.onPin} title="Fixar resposta na memória" aria-label="Fixar resposta na memória"><IconPin /></button>}
+                  <span className="vc-acoes-sep" />
+                  {r.onVerificar && (
+                    <button className={`vc-acao-texto ${r.verificarDestaque ? "destaque" : ""}`} onClick={r.onVerificar} title="Busca fontes reais no Parallel Search e revisa a resposta com citações (~1 mil tokens)">
+                      Verificar na web
                     </button>
+                  )}
+                  {r.onReplica && (
+                    <button className="vc-acao-texto" onClick={r.onReplica} title="Os agentes revisam esta resposta; só falam se discordarem (2 a 4 chamadas)">Pedir réplica</button>
+                  )}
+                  {r.onRefazer && (
+                    <button className="vc-acao-texto" onClick={r.onRefazer} title="Pergunta de novo no modelo padrão (1 chamada a mais)">Refazer no modelo padrão</button>
                   )}
                 </div>
               )}

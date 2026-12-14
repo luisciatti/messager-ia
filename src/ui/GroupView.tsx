@@ -207,28 +207,24 @@ export function GroupView({ services, group }: { services: Services; group: Grou
 
   const extra = prog ? (
     <>
-      <article className="msg pendente">
-        <div className="msg-lado"><Avatar id="voce" label="Eu" /></div>
-        <div className="msg-corpo">
-          <header><strong>Você</strong></header>
+      <article className="vc-msg vc-user pendente">
+        <header className="vc-cab"><Avatar id="voce" label="Eu" size={18} /><strong>Você</strong></header>
+        <div className="vc-corpo">
           {anexoEnviado && <img className="msg-img" src={anexoEnviado.thumb} alt="Imagem enviada" />}
-          {enviado && <p>{enviado}</p>}
+          {enviado && <p className="vc-texto-user">{enviado}</p>}
         </div>
       </article>
-      <p className="status">{status}</p>
+      <p className="vc-status"><span className="st st-rodando" aria-hidden="true" /> {status}</p>
       {prog.falas.map((f) => (
-        <article key={f.agentId} className="msg msg-fala">
-          <div className="msg-lado"><Avatar id={f.agentId} label={nome(f.agentId)} size={28} /></div>
-          <div className="msg-corpo">
-            <header><strong>{nome(f.agentId)}</strong><span className="meta">fala</span></header>
-            <p>{f.passou ? "PASSO: nada novo a acrescentar." : f.texto}</p>
-          </div>
+        <article key={f.agentId} className="vc-msg vc-fala">
+          <header className="vc-cab"><Avatar id={f.agentId} label={nome(f.agentId)} size={16} /><strong>{nome(f.agentId)}</strong><span className="vc-meta">fala interna</span></header>
+          <div className="vc-corpo"><p>{f.passou ? "PASSO: nada novo a acrescentar." : f.texto}</p></div>
         </article>
       ))}
       {prog.sintese !== undefined && (
-        <article className="msg">
-          <div className="msg-lado"><Avatar id="sintetizador" label="Síntese" /></div>
-          <div className="msg-corpo"><header><strong>Síntese</strong></header><p>{prog.sintese || "escrevendo…"}</p></div>
+        <article className="vc-msg vc-agente">
+          <header className="vc-cab"><Avatar id="sintetizador" label="Síntese" size={18} /><strong>Síntese</strong></header>
+          <div className="vc-corpo"><p>{prog.sintese || "escrevendo…"}</p></div>
         </article>
       )}
     </>
@@ -280,7 +276,7 @@ export function GroupView({ services, group }: { services: Services; group: Grou
 
       <Composer
         valor={texto}
-        placeholder={`Mensagem para #${group.nome.toLowerCase()}`}
+        placeholder={`Pergunte ao #${group.nome.toLowerCase()} (use @aws para chamar alguém), ou / para comandos`}
         desabilitado={!!prog || topico.ocupado || revisando}
         anexo={anexo}
         diagrama={diagrama}

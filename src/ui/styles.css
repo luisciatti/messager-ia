@@ -556,3 +556,61 @@ button.vs-st:hover { background: var(--lateral-hover); }
   .vs-status .vs-st:not(.vs-st-mock):not(.vs-st-ok):not(.vs-st-alerta):not(.vs-st-estourado) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .vs-atividade, .vs-lateral { transition: none; } }
+
+/* ===================== Chat estilo VS Code (painel de chat) ===================== */
+.vs-app .mensagens { padding: 8px 0 16px; }
+.vs-app .mensagens > div { max-width: 920px; margin: 0 auto; }
+.vc-msg { padding: 10px 20px 8px; border-bottom: 1px solid var(--borda); }
+.vc-msg.pendente { opacity: 0.7; }
+.vc-cab { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 6px; }
+.vc-cab strong { font-weight: 600; color: var(--lateral-forte); }
+.vc-cab .avatar { border-radius: 50%; font-size: 8px !important; }
+.vc-meta { margin-left: auto; color: var(--sutil); font-size: 12px; white-space: nowrap; opacity: 0; transition: opacity 0.1s; }
+.vc-msg:hover .vc-meta, .vc-msg:focus-within .vc-meta { opacity: 1; }
+.vc-corpo { padding-left: 26px; font-size: 14px; line-height: 1.6; }
+.vc-user .vc-corpo { padding-left: 26px; }
+.vc-texto-user { margin: 0; padding: 6px 10px; background: var(--cartao-2); border: 1px solid var(--borda); border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; display: inline-block; max-width: 100%; }
+.vc-fala { padding-top: 6px; padding-bottom: 6px; background: var(--fundo-2); }
+.vc-fala .vc-corpo { font-size: 13px; color: var(--sutil); }
+.vc-fala .vc-meta { opacity: 1; }
+.vc-status { margin: 8px 20px 8px 46px; color: var(--sutil); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.vc-acoes { display: flex; align-items: center; gap: 2px; padding: 6px 0 0 22px; opacity: 0.55; transition: opacity 0.1s; }
+.vc-msg:hover .vc-acoes, .vc-acoes:focus-within, .vc-msg:last-child .vc-acoes { opacity: 1; }
+.vc-acoes > button { all: unset; height: 24px; min-width: 24px; display: inline-grid; place-items: center; border-radius: 4px; color: var(--sutil); cursor: pointer; font-size: 12px; }
+.vc-acoes > button svg { width: 15px; height: 15px; }
+.vc-acoes > button:hover { background: var(--lateral-hover); color: var(--lateral-forte); }
+.vc-acoes > button.marcado { color: var(--acento); }
+.vc-acoes > button:focus-visible { outline: 1px solid var(--acento-forte); }
+.vc-acoes-sep { width: 1px; height: 14px; background: var(--borda-forte); margin: 0 6px; }
+.vc-acoes > .vc-acao-texto { padding: 0 8px; font-size: 12px; color: var(--acento); }
+.vc-acoes > .vc-acao-texto.destaque { background: var(--acento-bg); }
+/* "Usou N neurônios" como as referências do chat do VS Code */
+.vs-app .chips-cerebro { margin: 0 0 6px; }
+.vs-app .chips-cerebro > button { align-items: center; gap: 4px; font-size: 12px; color: var(--sutil); }
+.vs-app .chips-cerebro > button:hover { color: var(--lateral-forte); }
+.vs-app .chips-cerebro svg { width: 12px; height: 12px; }
+.vs-app .chips-lista { border-left: 1px solid var(--borda-forte); margin: 2px 0 6px 5px; }
+.vs-app .fontes { border-left: 1px solid var(--borda-forte); background: none; padding: 2px 10px; border-radius: 0; }
+/* blocos de código */
+.md-bloco { margin: 6px 0 10px; border: 1px solid var(--borda); border-radius: 4px; overflow: hidden; background: var(--fundo-2); }
+.md-bloco-topo { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 2px 10px; font-size: 11px; color: var(--sutil); border-bottom: 1px solid var(--borda); font-family: ui-monospace, Consolas, monospace; }
+.md-bloco-topo button { all: unset; cursor: pointer; padding: 2px 8px; border-radius: 3px; font-family: -apple-system, "Segoe UI", system-ui, sans-serif; }
+.md-bloco-topo button:hover { background: var(--lateral-hover); color: var(--lateral-forte); }
+.md-bloco-topo button:focus-visible { outline: 1px solid var(--acento-forte); }
+.md-bloco .md-code { margin: 0; border: none; border-radius: 0; background: transparent; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 13px; line-height: 1.5; }
+.vs-app .md code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; color: light-dark(#a31515, #ce9178); background: var(--cartao-2); border-color: transparent; }
+/* entrada como o chat do VS Code */
+.vs-app .composer { padding: 8px 20px 14px; max-width: 960px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.vs-app .composer-caixa { border: 1px solid var(--borda-forte); }
+.vs-app .composer textarea { font-size: 14px; padding: 8px 10px 2px; }
+.vs-app .composer-rodape { padding: 2px 4px 4px 6px; }
+.vs-app .composer-rodape .enviar { width: 28px; height: 26px; border-radius: 3px; background: transparent; color: var(--acento); }
+.vs-app .composer-rodape .enviar:not(:disabled):hover { background: var(--lateral-hover); }
+.vs-app .ferramenta { height: 26px; border-radius: 3px; font-size: 12px; }
+.vs-app .divisor span { border-radius: 3px; font-weight: 400; font-size: 11px; color: var(--sutil); background: var(--fundo); }
+.vs-app .vazio { max-width: 920px; margin: 0 auto; padding: 48px 20px 16px; }
+.vs-app .vazio .avatar { border-radius: 50%; }
+.vs-app .thread-toggle { font-size: 12px; }
+.vs-app .md-bloco .md-code code { background: none; border: none; padding: 0; color: var(--texto); }
+.vs-app .thread-item .avatar, .vs-app .thread-avatares .avatar { border-radius: 50%; }
+.vs-app .thread-itens { border-left: 1px solid var(--borda-forte); }
