@@ -14,6 +14,8 @@ import { MessageList, type Row, type ThreadItem } from "./MessageList";
 import type { Anexo } from "./prepareImage";
 import { emRodada, bloqueioMeta, type Services } from "./services";
 import { votar } from "../core/feedback";
+import { desfazerUltima, exportarMarkdown } from "../core/historico";
+import { copiar } from "./Markdown";
 import { precisaFontes, SemFontesError, ultimaResposta, verificarNaWeb } from "../core/fontes";
 import { useWeb } from "./useWeb";
 import { WebSearchError } from "../adapters/webSearch";
@@ -78,6 +80,28 @@ export function GroupView({ services, group }: { services: Services; group: Grou
     } finally {
       setRevisando(false);
     }
+  }
+
+  async function editar() {
+    if (prog || !conv) return;
+    const r = desfazerUltima(conv);
+    if (!r) {
+      setAviso("Essa pergunta já entrou no resumo da conversa e não dá mais para editar.");
+      return;
+    }
+    await services.storage.set(groupKey(group.id), r.conv);
+    setConv(r.conv);
+    setTexto(r.pergunta.content);
+    setAviso("Pergunta de volta na caixa de texto: ajuste e envie de novo.");
+  }
+
+  async function exportar() {
+    if (!conv) return;
+    const titulo = `#${group.nome.toLowerCase()} (${new Date().toLocaleDateString("pt-BR")})`;
+    const md = exportarMarkdown(conv, titulo, (id) => nome(id ?? "sintetizador"));
+    const copiou = await copiar(md);
+    await services.memory.addDoc({ titulo: `Conversa ${titulo}`, conteudo: md, tags: ["conversa"], agentId: "sintetizador", criadaEm: Date.now() });
+    setAviso(`${copiou ? "Copiada em markdown e salva" : "Salva"} em Docs.`);
   }
 
   async function comando(c: "clear" | "doc") {
@@ -161,6 +185,7 @@ export function GroupView({ services, group }: { services: Services; group: Grou
     if (!conv) return [];
     const out: Row[] = [];
     let pend: ThreadItem[] = [];
+    const ultimaPergunta = conv.mensagens.map((m) => m.role).lastIndexOf("user");
     conv.mensagens.forEach((m, i) => {
       if (i < inicio) return;
       if (m.interna) {
@@ -182,6 +207,7 @@ export function GroupView({ services, group }: { services: Services; group: Grou
         leve: !deUsuario && m.tier === "quick",
         fontes: m.fontes,
         cerebro: m.cerebro,
+        onEditar: deUsuario && i === ultimaPergunta ? () => void editar() : undefined,
         onVoto: deUsuario ? undefined : async (v) => setConv(await votar(services.storage, groupKey(group.id), conv, i, v)),
       });
       pend = [];
@@ -197,7 +223,7 @@ export function GroupView({ services, group }: { services: Services; group: Grou
       }
     }
     return out;
-  }, [conv, services, inicio, webOk, revisando]);
+  }, [conv, services, inicio, webOk, revisando, prog]);
 
   const status = prog
     ? prog.falantes
@@ -251,6 +277,9 @@ export function GroupView({ services, group }: { services: Services; group: Grou
           </button>
           <button onClick={() => void comando("clear")} disabled={topico.ocupado || !!prog} title="Limpa a conversa e guarda o que importa na memória (/clear)">
             <IconBroom /> Limpar
+          </button>
+          <button onClick={() => void exportar()} disabled={!conv?.mensagens.length} title="Copia a conversa em markdown e salva em Docs (0 tokens)">
+            <IconDoc /> Exportar
           </button>
         </div>
       </header>

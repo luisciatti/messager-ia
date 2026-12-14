@@ -12,6 +12,8 @@ import { useTopic } from "./useTopic";
 import { MessageList, type Row } from "./MessageList";
 import type { Anexo } from "./prepareImage";
 import type { ArquivoTexto } from "../core/arquivos";
+import { desfazerUltima, exportarMarkdown } from "../core/historico";
+import { copiar } from "./Markdown";
 import { emRodada, bloqueioMeta, recarregarAgentes, type Services } from "./services";
 import { removeCustomAgent } from "../core/customAgents";
 import { votar } from "../core/feedback";
@@ -178,6 +180,29 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
     }
   }
 
+  async function editar() {
+    if (enviando || !conv) return;
+    const r = desfazerUltima(conv);
+    if (!r) {
+      setAviso("Essa pergunta já entrou no resumo da conversa e não dá mais para editar.");
+      return;
+    }
+    await services.storage.set(directKey(agent.id), r.conv);
+    setConv(r.conv);
+    setTexto(r.pergunta.content);
+    setArquivo(r.pergunta.arquivo ?? null);
+    setAviso("Pergunta de volta na caixa de texto: ajuste e envie de novo.");
+  }
+
+  async function exportar() {
+    if (!conv) return;
+    const titulo = `Conversa com ${agent.nome} (${new Date().toLocaleDateString("pt-BR")})`;
+    const md = exportarMarkdown(conv, titulo, (id) => services.agents.get(id ?? "")?.nome ?? agent.nome);
+    const copiou = await copiar(md);
+    await services.memory.addDoc({ titulo, conteudo: md, tags: ["conversa"], agentId: agent.id, criadaEm: Date.now() });
+    setAviso(`${copiou ? "Copiada em markdown e salva" : "Salva"} em Docs como "${titulo}".`);
+  }
+
   async function usarFixada(f: Fixada) {
     setConv(await useSaved(services, agent.id, texto.trim(), f));
     setTexto("");
@@ -188,6 +213,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
   const inicio = conv && !mostrarAntigas ? visibleFrom(conv) : 0;
   const rows = useMemo<Row[]>(() => {
     if (!conv) return [];
+    const ultimaPergunta = conv.mensagens.map((m) => m.role).lastIndexOf("user");
     return conv.mensagens.slice(inicio).map((m, j) => {
       const i = j + inicio;
       const deUsuario = m.role === "user";
@@ -208,6 +234,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
         ferramentas: m.ferramentas,
         arquivo: m.arquivo ? { nome: m.arquivo.nome, tokens: m.arquivo.tokens, cortado: m.arquivo.cortado, texto: m.arquivo.texto } : undefined,
       };
+      if (deUsuario && i === ultimaPergunta) row.onEditar = () => void editar();
       if (!deUsuario && !m.reaproveitada) {
         row.onVoto = async (v) => setConv(await votar(services.storage, directKey(agent.id), conv, i, v));
       }
@@ -257,6 +284,9 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
           </button>
           <button onClick={() => void comando("clear")} disabled={topico.ocupado || enviando} title="Limpa a conversa e guarda o que importa na memória (/clear)">
             <IconBroom /> Limpar
+          </button>
+          <button onClick={() => void exportar()} disabled={!conv?.mensagens.length} title="Copia a conversa em markdown e salva em Docs (0 tokens)">
+            <IconDoc /> Exportar
           </button>
           {custom && (
             <button onClick={() => void excluir()} onBlur={() => setConfirmar(false)} className={confirmar ? "perigo" : ""}>

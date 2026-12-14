@@ -84,6 +84,10 @@ npm run build      # gera dist/ para publicar no artifact
   navegador. Até ~1.500 tokens vão inteiros; acima disso ficam o começo e o fim, onde
   costuma estar o erro, com as linhas omitidas marcadas. Disponível no 1:1.
 
+- **No dia a dia**: editar e reenviar a última pergunta, busca global (cérebro e todas as
+  conversas, `Ctrl+Shift+F`) e exportar a conversa em markdown (copia e salva em Docs).
+  Tudo sem gastar tokens.
+
 ## Tokens
 
 Toda chamada ao Claude passa por `src/core/metered.ts`:

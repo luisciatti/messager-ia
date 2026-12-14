@@ -100,7 +100,7 @@ function Workbench({ services }: { services: Services }) {
       { id: "dividir", rotulo: ws.grupos.length > 1 ? "Juntar a tela dividida" : "Dividir a tela", atalho: "Ctrl+\\", executar: () => setWs(dividir) },
       { id: "painel-inf", rotulo: painel ? "Esconder painel de atividade" : "Mostrar painel de atividade", atalho: "Ctrl+J", executar: () => setPainel((p) => !p) },
       { id: "lateral", rotulo: visao ? "Esconder barra lateral" : "Mostrar barra lateral", atalho: "Ctrl+B", executar: () => setVisao((v) => (v ? null : "explorador")) },
-      { id: "busca", rotulo: "Buscar no cérebro", atalho: "Ctrl+Shift+F", executar: () => setVisao("busca") },
+      { id: "busca", rotulo: "Buscar no cérebro e nas conversas", atalho: "Ctrl+Shift+F", executar: () => setVisao("busca") },
       { id: "tema", rotulo: tema === "escuro" ? "Usar tema claro" : "Usar tema escuro", executar: trocarTema },
     );
     return lista;
@@ -151,7 +151,7 @@ function Workbench({ services }: { services: Services }) {
     <div className={`vs-app ${visao ? "" : "sem-lateral"} ${menu ? "menu-aberto" : ""}`}>
       <nav className="vs-atividade" aria-label="Barra de atividades">
         {botaoAtividade("explorador", "Explorador (Ctrl+B)", <IconChats />)}
-        {botaoAtividade("busca", "Buscar no cérebro (Ctrl+Shift+F)", <IconSearch />)}
+        {botaoAtividade("busca", "Buscar no cérebro e nas conversas (Ctrl+Shift+F)", <IconSearch />)}
         <button className="vs-ab" onClick={() => abrir("grafo")} aria-label="Grafo do cérebro" title="Grafo do cérebro"><IconBrain /></button>
         <button className="vs-ab" onClick={() => abrir("estudo")} aria-label="Estudo" title="Estudo (revisão espaçada)"><IconBook /></button>
         <button className="vs-ab" onClick={() => abrir("painel")} aria-label="Painel dos agentes" title="Painel dos agentes"><IconChart /></button>

@@ -641,3 +641,6 @@ button.vs-st:hover { background: var(--lateral-hover); }
 .vc-arquivo > button:hover { color: var(--lateral-forte); }
 .vc-arquivo svg { width: 12px; height: 12px; }
 .vc-arquivo pre { max-height: 260px; overflow: auto; font-size: 12px; margin-top: 6px; }
+.vs-busca-sec { margin: 8px 0 2px; padding: 0 12px; font-size: 11px; text-transform: uppercase; color: var(--sutil); letter-spacing: 0.04em; }
+.vc-acoes-user { padding-left: 22px; opacity: 0; }
+.vc-msg:hover .vc-acoes-user, .vc-acoes-user:focus-within { opacity: 1; }
