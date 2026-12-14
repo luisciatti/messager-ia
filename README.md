@@ -34,6 +34,11 @@ npm run build      # gera dist/ para publicar no artifact
 
 ## Funcionalidades
 
+- **Interface estilo VS Code**: barra de atividades, explorador (conversas e cérebro em
+  árvore), abas com tela dividida (Ctrl+\), painel inferior de atividade em formato de log
+  (Ctrl+J), barra de status com os indicadores, paleta de comandos (Ctrl+K) e temas
+  Dark/Light Modern. As abas abertas ficam salvas no navegador.
+
 - **Chat 1:1** com AWS, OCI e DevOps, com histórico compactado automaticamente.
 - **Grupo Cloud**: moderador escolhe quem fala, `@menção` chama direto, `PASSO`
   descarta quem não tem nada novo, síntese une as falas.
