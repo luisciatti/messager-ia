@@ -45,7 +45,7 @@ export function BarraStatus({ services, abrir, paleta }: { services: Services; a
         {i.chamadasHoje} chamadas{i.msResposta !== null ? ` · ${(i.msResposta / 1000).toFixed(1).replace(".", ",")}s` : ""}
         {i.falhasHoje ? ` · ${i.falhasHoje} falha(s)` : ""}
       </button>
-      <button className="vs-st" onClick={() => abrir("grafo")} title="Tamanho do cérebro">
+      <button className="vs-st" onClick={() => abrir("quadro")} title="Tamanho do cérebro">
         🧠 {cer.neuronios} · {cer.ligacoes} lig.
       </button>
       {revisar > 0 && (

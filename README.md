@@ -34,6 +34,20 @@ npm run build      # gera dist/ para publicar no artifact
 
 ## Funcionalidades
 
+- **Quadro do cérebro** (`src/core/quadro.ts`, `src/ui/Quadro.tsx`): o cérebro desenhado
+  estilo Excalidraw, com cartões por neurônio, molduras por assunto e setas. O grafo em
+  rede continua disponível em "Rede".
+  - Os grupos se formam sozinhos pelas ligações (propagação de rótulos, 0 tokens) e são
+    estáveis: um neurônio novo entra no grupo com que mais se liga e ninguém muda de lugar.
+  - Você pode arrastar cartões e molduras, soltar um cartão em outra moldura (ele muda de
+    grupo), renomear a moldura e desenhar à vontade. Tudo fica salvo, e os desenhos não
+    entram no contexto da IA.
+  - Para achar as coisas com o quadro grande: busca com Ctrl+F (apaga o resto e leva até o
+    item), **Visão geral** (uma grade de grupos, que abre direto quando há mais de 80 itens),
+    **Foco** (o item e o que se liga a ele, até 2 passos), filtros por tipo, agente e período,
+    "novos desde a última visita" e sugestões de **Parecidos** para juntar.
+  - O Excalidraw só é baixado ao abrir o quadro (cerca de 400 KB comprimidos). As fontes
+    vão junto no build, porque a CDN dele não abre dentro do artifact.
 - **Sessões** (`src/core/sessoes.ts`): uma conversa por tarefa, embaixo de cada agente ou
   do #grupo, com projeto e modelo próprios. A tela **Início (ADM)** cria a sessão e, em
   "ADM escolhe", decide o agente: pelo nome ou pelas skills, sem gastar tokens, e na dúvida

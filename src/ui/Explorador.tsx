@@ -140,14 +140,15 @@ export function Explorador({ services, ativa, abrir }: { services: Services; ati
                 </button>
                 {aberto &&
                   lista.slice(0, 50).map((n) => (
-                    <button key={n.id} className="vs-item vs-folha" onClick={() => abrir("grafo", n.id)} title={n.resumo}>
+                    <button key={n.id} className="vs-item vs-folha" onClick={() => abrir("quadro", n.id)} title={n.resumo}>
                       {n.nome}
                     </button>
                   ))}
               </div>
             );
           })}
-        <button className="vs-item" onClick={() => abrir("grafo")}>Abrir grafo</button>
+        <button className="vs-item" onClick={() => abrir("quadro")}>Abrir quadro</button>
+        <button className="vs-item" onClick={() => abrir("grafo")}>Abrir grafo (rede)</button>
         <button className="vs-item" onClick={() => abrir("memoria")}>Lista e núcleo</button>
       </Secao>
     </>
@@ -202,7 +203,7 @@ export function BuscaLateral({ services, abrir }: { services: Services; abrir: (
       {q && achados.length === 0 && conversas.length === 0 && <p className="vs-vazio">Nada encontrado.</p>}
       {achados.length > 0 && <p className="vs-busca-sec">Cérebro ({achados.length})</p>}
       {achados.map(({ n }) => (
-        <button key={n.id} className="vs-item vs-resultado" onClick={() => abrir("grafo", n.id)}>
+        <button key={n.id} className="vs-item vs-resultado" onClick={() => abrir("quadro", n.id)}>
           <span className="bolinha" style={{ background: `var(${VAR_TIPO[n.tipo]})` }} />
           <span>
             <strong>{n.nome}</strong>
