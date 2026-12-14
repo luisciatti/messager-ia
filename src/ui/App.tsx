@@ -1,156 +1,212 @@
-import { useEffect, useMemo, useState } from "react";
-import { Avatar } from "./Avatar";
-import { ChatView } from "./ChatView";
-import { GroupView } from "./GroupView";
-import { IconChart, IconDoc, IconHash, IconMemory, IconMenu } from "./icons";
-import { DocsPanel } from "./DocsPanel";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AgentForm } from "./AgentForm";
+import { Avatar } from "./Avatar";
+import { BarraStatus } from "./BarraStatus";
+import { ChatView } from "./ChatView";
+import { DocsPanel } from "./DocsPanel";
+import { BuscaLateral, Explorador } from "./Explorador";
+import { Grafo } from "./Grafo";
+import { GroupView } from "./GroupView";
+import { IconBrain, IconChart, IconChats, IconClose, IconDoc, IconHash, IconMemory, IconMenu, IconMoon, IconPanel, IconSearch, IconSplit, IconSun } from "./icons";
 import { MemoryPanel } from "./MemoryPanel";
-import { createServices, metaHoje, type Services } from "./services";
-import { TokensPanel } from "./TokensPanel";
 import { Painel } from "./Painel";
-import { Indicadores } from "./Indicadores";
+import { PainelInferior } from "./PainelInferior";
+import { Paleta, type Comando } from "./Paleta";
+import { createServices, type Services } from "./services";
 import { aplicarTema, temaSalvo, type Tema } from "./tema";
+import { TokensPanel } from "./TokensPanel";
+import { abrir as abrirAba, carregar, conversaDaAba, dividir, fechar as fecharAba, remover, salvar, type Workspace } from "./workspace";
+
+type Visao = "explorador" | "busca";
+const FIXAS: Record<string, string> = { grafo: "Grafo do cérebro", memoria: "Cérebro: lista", painel: "Painel", docs: "Docs", tokens: "Uso de tokens", "novo-agente": "Novo agente" };
 
 export function App() {
   const [services, setServices] = useState<Services | null>(null);
-  const [selecionado, setSelecionado] = useState("grupo:cloud");
-  const [menuAberto, setMenuAberto] = useState(false);
+  useEffect(() => {
+    createServices().then(setServices);
+  }, []);
+  if (!services) return <p className="carregando">Carregando…</p>;
+  return <Workbench services={services} />;
+}
+
+function Workbench({ services }: { services: Services }) {
   const [tick, setTick] = useState(0);
+  const valido = useCallback(
+    (id: string) => id in FIXAS || (id.startsWith("grupo:") && services.groups.has(id.slice(6))) || services.agents.get(id)?.papel === "especialista",
+    [services, tick],
+  );
+  const [ws, setWs] = useState<Workspace>(() => carregar(valido));
+  const [visao, setVisao] = useState<Visao | null>("explorador");
+  const [painel, setPainel] = useState(true);
+  const [paleta, setPaleta] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [foco, setFoco] = useState<string | undefined>();
   const [tema, setTema] = useState<Tema>(temaSalvo);
+
+  useEffect(() => {
+    salvar(ws);
+  }, [ws]);
+
+  const abrir = useCallback((id: string, neuronio?: string) => {
+    if (neuronio) setFoco(neuronio);
+    setWs((w) => abrirAba(w, id));
+    setMenu(false);
+  }, []);
   const trocarTema = () => {
     const t: Tema = tema === "escuro" ? "claro" : "escuro";
     aplicarTema(t);
     setTema(t);
   };
 
+  const grupoFoco = ws.grupos[ws.foco] ?? ws.grupos[0];
+  // conversa "ativa": a do grupo em foco; se ele mostra outra coisa (ex.: grafo), a do outro grupo
+  const ativaConversa = [grupoFoco, ...ws.grupos].map((g) => g?.ativa ?? null).find((id) => conversaDaAba(id)) ?? null;
+  const ativa = ativaConversa ?? grupoFoco?.ativa ?? null;
+  const conversaAtiva = conversaDaAba(ativaConversa);
+
+  const nomeAba = (id: string) => {
+    if (FIXAS[id]) return FIXAS[id];
+    if (id.startsWith("grupo:")) return services.groups.get(id.slice(6))?.nome.toLowerCase() ?? id;
+    return services.agents.get(id)?.nome ?? id;
+  };
+  const iconeAba = (id: string) => {
+    if (id.startsWith("grupo:")) return <IconHash />;
+    if (id === "grafo") return <IconBrain />;
+    if (id === "memoria") return <IconMemory />;
+    if (id === "painel" || id === "tokens") return <IconChart />;
+    if (id === "docs") return <IconDoc />;
+    if (services.agents.has(id)) return <Avatar id={id} label={nomeAba(id)} size={14} />;
+    return null;
+  };
+
+  const comandos = useMemo<Comando[]>(() => {
+    const lista: Comando[] = [];
+    for (const g of services.groups.values()) lista.push({ id: `g-${g.id}`, rotulo: `Abrir #${g.nome.toLowerCase()}`, dica: "canal", executar: () => abrir(`grupo:${g.id}`) });
+    for (const a of services.agents.values()) if (a.papel === "especialista") lista.push({ id: `a-${a.id}`, rotulo: `Abrir conversa com ${a.nome}`, dica: a.skills.join(", "), executar: () => abrir(a.id) });
+    if (conversaAtiva) {
+      lista.push({ id: "clear", rotulo: "/clear: arquivar no cérebro e limpar a conversa", dica: nomeAba(ativa!), executar: () => window.dispatchEvent(new CustomEvent("messager-comando", { detail: { conversa: conversaAtiva, comando: "clear" } })) });
+      lista.push({ id: "doc", rotulo: "/doc: gerar doc do assunto atual", dica: nomeAba(ativa!), executar: () => window.dispatchEvent(new CustomEvent("messager-comando", { detail: { conversa: conversaAtiva, comando: "doc" } })) });
+    }
+    lista.push(
+      { id: "grafo", rotulo: "Abrir grafo do cérebro", executar: () => abrir("grafo") },
+      { id: "lista", rotulo: "Abrir cérebro em lista e núcleo do ambiente", executar: () => abrir("memoria") },
+      { id: "painel", rotulo: "Abrir painel dos agentes", executar: () => abrir("painel") },
+      { id: "docs", rotulo: "Abrir docs", executar: () => abrir("docs") },
+      { id: "tokens", rotulo: "Abrir uso de tokens e meta diária", executar: () => abrir("tokens") },
+      { id: "novo", rotulo: "Criar novo agente", executar: () => abrir("novo-agente") },
+      { id: "dividir", rotulo: ws.grupos.length > 1 ? "Juntar a tela dividida" : "Dividir a tela", atalho: "Ctrl+\\", executar: () => setWs(dividir) },
+      { id: "painel-inf", rotulo: painel ? "Esconder painel de atividade" : "Mostrar painel de atividade", atalho: "Ctrl+J", executar: () => setPainel((p) => !p) },
+      { id: "lateral", rotulo: visao ? "Esconder barra lateral" : "Mostrar barra lateral", atalho: "Ctrl+B", executar: () => setVisao((v) => (v ? null : "explorador")) },
+      { id: "busca", rotulo: "Buscar no cérebro", atalho: "Ctrl+Shift+F", executar: () => setVisao("busca") },
+      { id: "tema", rotulo: tema === "escuro" ? "Usar tema claro" : "Usar tema escuro", executar: trocarTema },
+    );
+    return lista;
+  }, [services, tick, conversaAtiva, ativa, ws.grupos.length, painel, visao, tema]);
+
+  // atalhos de teclado
   useEffect(() => {
-    createServices().then(setServices);
+    const on = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod) return;
+      const k = e.key.toLowerCase();
+      if (k === "k" || (e.shiftKey && k === "p")) { e.preventDefault(); setPaleta(true); }
+      else if (k === "j") { e.preventDefault(); setPainel((p) => !p); }
+      else if (k === "b") { e.preventDefault(); setVisao((v) => (v ? null : "explorador")); }
+      else if (k === "\\") { e.preventDefault(); setWs(dividir); }
+      else if (e.shiftKey && k === "f") { e.preventDefault(); setVisao("busca"); }
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
   }, []);
 
-  // Atualiza o medidor da meta a cada nova chamada registrada.
-  useEffect(() => (services ? services.log.subscribe(() => setTick((t) => t + 1)) : undefined), [services]);
+  const conteudo = (id: string) => {
+    if (id === "grafo") return <section className="painel"><Grafo services={services} foco={foco} /></section>;
+    if (id === "memoria") return <MemoryPanel services={services} inicial="lista" />;
+    if (id === "painel") return <Painel services={services} onAbrir={(x) => abrir(x === "memoria" ? "grafo" : x)} />;
+    if (id === "tokens") return <TokensPanel services={services} />;
+    if (id === "docs") return <DocsPanel services={services} />;
+    if (id === "novo-agente")
+      return <AgentForm services={services} onCriado={(novo) => { setTick((t) => t + 1); setWs((w) => abrirAba(fecharAba(w, w.foco, "novo-agente"), novo)); }} />;
+    if (id.startsWith("grupo:")) {
+      const g = services.groups.get(id.slice(6));
+      return g ? <GroupView key={id} services={services} group={g} /> : null;
+    }
+    const a = services.agents.get(id);
+    return a ? (
+      <ChatView key={id} services={services} agent={a} onRemovido={() => { setTick((t) => t + 1); setWs((w) => remover(w, id)); }} />
+    ) : null;
+  };
 
-  const contatos = useMemo(
-    () => (services ? [...services.agents.values()].filter((a) => a.papel === "especialista") : []),
-    // tick: recalcula quando um agente é criado ou removido
-    [services, tick],
+  const botaoAtividade = (v: Visao, rotulo: string, icone: React.ReactNode) => (
+    <button className={`vs-ab ${visao === v ? "ativo" : ""}`} onClick={() => setVisao((x) => (x === v ? null : v))} aria-label={rotulo} title={rotulo} aria-pressed={visao === v}>
+      {icone}
+    </button>
   );
 
-  if (!services) return <p className="carregando">Carregando…</p>;
-
-  const ir = (id: string) => {
-    setSelecionado(id);
-    setMenuAberto(false);
-  };
-  const item = (id: string) => `item ${selecionado === id ? "ativo" : ""}`;
-  const grupoId = selecionado.startsWith("grupo:") ? selecionado.slice(6) : null;
-  const agente = services.agents.get(selecionado);
-  const mock = services.client.mode === "mock";
-  const meta = metaHoje(services);
-  const k = (n: number) => (n >= 1000 ? `${(n / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k` : String(n));
-
-  let principal;
-  if (selecionado === "painel") principal = <Painel services={services} onAbrir={ir} />;
-  else if (selecionado === "memoria") principal = <MemoryPanel services={services} />;
-  else if (selecionado === "tokens") principal = <TokensPanel services={services} />;
-  else if (selecionado === "docs") principal = <DocsPanel services={services} />;
-  else if (selecionado === "novo-agente")
-    principal = (
-      <AgentForm
-        services={services}
-        onCriado={(id) => {
-          setTick((t) => t + 1);
-          ir(id);
-        }}
-      />
-    );
-  else if (grupoId && services.groups.has(grupoId)) principal = <GroupView key={selecionado} services={services} group={services.groups.get(grupoId)!} />;
-  else
-    principal = (
-      <ChatView
-        key={(agente ?? contatos[0]).id}
-        services={services}
-        agent={agente ?? contatos[0]}
-        onRemovido={() => {
-          setTick((t) => t + 1);
-          ir("grupo:cloud");
-        }}
-      />
-    );
-
   return (
-    <div className={`app ${menuAberto ? "menu-aberto" : ""}`}>
-      <aside className="lateral">
-        <header className="espaco">
-          <div className="espaco-topo">
-            <strong>Messager de IA</strong>
-            <button className="tema-botao" onClick={trocarTema} aria-label={tema === "escuro" ? "Usar tema claro" : "Usar tema escuro"} title={tema === "escuro" ? "Tema claro" : "Tema escuro"}>
-              {tema === "escuro" ? "☀" : "☾"}
-            </button>
-          </div>
-          <small>
-            <span className={`ponto ${mock ? "ponto-mock" : ""}`} /> {mock ? "Modo simulado" : "Claude conectado"}
-          </small>
-        </header>
-
-        <nav>
-          <button className={item("painel")} onClick={() => ir("painel")}>
-            <IconChart /> Painel
-          </button>
-          <button className={item("memoria")} onClick={() => ir("memoria")}>
-            <IconMemory /> Cérebro
-          </button>
-          <button className={item("docs")} onClick={() => ir("docs")}>
-            <IconDoc /> Docs
-          </button>
-          <button className={item("tokens")} onClick={() => ir("tokens")}>
-            <IconChart /> Uso de tokens
-          </button>
-          <button className={`medidor medidor-${meta.nivel}`} onClick={() => ir("tokens")} title="Uso de hoje contra a meta diária">
-            <span className="medidor-barra"><span style={{ width: `${Math.min(100, meta.pct * 100)}%` }} /></span>
-            <small>Hoje ~{k(meta.usado)} de {k(meta.meta)}</small>
-          </button>
-
-          <h2>Canais</h2>
-          {[...services.groups.values()].map((g) => (
-            <button key={g.id} className={item(`grupo:${g.id}`)} onClick={() => ir(`grupo:${g.id}`)}>
-              <IconHash /> {g.nome.toLowerCase()}
-            </button>
-          ))}
-
-          <h2>Mensagens diretas</h2>
-          {contatos.map((a) => (
-            <button key={a.id} className={item(a.id)} onClick={() => ir(a.id)}>
-              <span className="dm-avatar">
-                <Avatar id={a.id} label={a.nome} size={20} />
-                <span className="online" />
-              </span>
-              {a.nome}
-            </button>
-          ))}
-          <button className={item("novo-agente")} onClick={() => ir("novo-agente")}>
-            <span className="mais">+</span> Novo agente
-          </button>
-        </nav>
-      </aside>
-
-      <main className="principal">
-        <button className="abrir-menu" onClick={() => setMenuAberto((m) => !m)} aria-label="Abrir menu">
-          <IconMenu />
+    <div className={`vs-app ${visao ? "" : "sem-lateral"} ${menu ? "menu-aberto" : ""}`}>
+      <nav className="vs-atividade" aria-label="Barra de atividades">
+        {botaoAtividade("explorador", "Explorador (Ctrl+B)", <IconChats />)}
+        {botaoAtividade("busca", "Buscar no cérebro (Ctrl+Shift+F)", <IconSearch />)}
+        <button className="vs-ab" onClick={() => abrir("grafo")} aria-label="Grafo do cérebro" title="Grafo do cérebro"><IconBrain /></button>
+        <button className="vs-ab" onClick={() => abrir("painel")} aria-label="Painel dos agentes" title="Painel dos agentes"><IconChart /></button>
+        <button className="vs-ab" onClick={() => abrir("docs")} aria-label="Docs" title="Docs"><IconDoc /></button>
+        <span className="vs-ab-espaco" />
+        <button className="vs-ab" onClick={trocarTema} aria-label={tema === "escuro" ? "Usar tema claro" : "Usar tema escuro"} title={tema === "escuro" ? "Tema claro" : "Tema escuro"}>
+          {tema === "escuro" ? <IconSun /> : <IconMoon />}
         </button>
-        {mock && (
-          <p className="faixa faixa-mock">
-            Modo simulado: fora do artifact as respostas são de teste e não gastam tokens. Para o Claude de verdade, abra o
-            artifact no claude.ai.
-          </p>
-        )}
-        {(grupoId || (!["painel", "memoria", "tokens", "docs", "novo-agente"].includes(selecionado))) && (
-          <Indicadores services={services} onAbrir={ir} />
-        )}
-        {principal}
+      </nav>
+
+      {visao && (
+        <aside className="vs-lateral" aria-label={visao === "busca" ? "Busca" : "Explorador"}>
+          {visao === "busca" ? <BuscaLateral services={services} abrir={abrir} /> : <Explorador services={services} ativa={grupoFoco?.ativa ?? null} abrir={abrir} />}
+        </aside>
+      )}
+
+      <main className="vs-editor">
+        <button className="vs-menu" onClick={() => setMenu((m) => !m)} aria-label="Abrir menu"><IconMenu /></button>
+        <div className={`vs-grupos ${ws.grupos.length > 1 ? "dividido" : ""}`}>
+          {ws.grupos.map((g, gi) => (
+            <section key={gi} className={`vs-grupo ${gi === ws.foco ? "foco" : ""}`} onMouseDown={() => gi !== ws.foco && setWs((w) => ({ ...w, foco: gi }))}>
+              <div className="vs-abas" role="tablist">
+                {g.abas.map((id) => (
+                  <div key={id} className={`vs-aba ${g.ativa === id ? "ativa" : ""}`} role="tab" aria-selected={g.ativa === id}>
+                    <button className="vs-aba-nome" onClick={() => setWs((w) => abrirAba(w, id, gi))} title={nomeAba(id)}>
+                      {iconeAba(id)} {nomeAba(id)}
+                    </button>
+                    <button className="vs-aba-fechar" onClick={() => setWs((w) => fecharAba(w, gi, id))} aria-label={`Fechar ${nomeAba(id)}`}>
+                      <IconClose />
+                    </button>
+                  </div>
+                ))}
+                <span className="vs-abas-espaco" />
+                {gi === ws.grupos.length - 1 && (
+                  <>
+                    <button className="vs-icone" onClick={() => setWs(dividir)} aria-label="Dividir a tela (Ctrl+\)" title="Dividir a tela (Ctrl+\)"><IconSplit /></button>
+                    <button className={`vs-icone ${painel ? "ligado" : ""}`} onClick={() => setPainel((p) => !p)} aria-label="Painel de atividade (Ctrl+J)" title="Painel de atividade (Ctrl+J)"><IconPanel /></button>
+                  </>
+                )}
+              </div>
+              <div className="vs-conteudo">
+                {g.ativa ? conteudo(g.ativa) : (
+                  <div className="vs-boas-vindas">
+                    <IconBrain />
+                    <h2>Messager de IA</h2>
+                    <p>Abra uma conversa no explorador ou use <kbd>Ctrl+K</kbd>.</p>
+                  </div>
+                )}
+              </div>
+            </section>
+          ))}
+        </div>
+        {painel && <PainelInferior services={services} conversa={conversaAtiva} fecharPainel={() => setPainel(false)} />}
       </main>
-      {menuAberto && <div className="sombra" onClick={() => setMenuAberto(false)} />}
+
+      <BarraStatus services={services} abrir={abrir} paleta={() => setPaleta(true)} />
+      {paleta && (
+        <Paleta services={services} comandos={comandos} abrirNeuronio={(n) => abrir("grafo", n)} fechar={() => setPaleta(false)} />
+      )}
+      {menu && <div className="sombra" onClick={() => setMenu(false)} />}
     </div>
   );
 }

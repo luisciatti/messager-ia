@@ -25,13 +25,16 @@ function cor(nome: string, el: Element): string {
 }
 
 /** Grafo interativo do cérebro. Cytoscape carrega só ao abrir esta aba (já vem no build pelo Mermaid). */
-export function Grafo({ services }: { services: Services }) {
+export function Grafo({ services, foco }: { services: Services; foco?: string }) {
   const caixa = useRef<HTMLDivElement>(null);
   const cyRef = useRef<Cy | null>(null);
   const [cerebro, setCerebro] = useState<Cerebro | null>(null);
   const [tipos, setTipos] = useState<Set<TipoNeuronio>>(new Set(TIPOS));
   const [busca, setBusca] = useState("");
-  const [sel, setSel] = useState<string | null>(null);
+  const [sel, setSel] = useState<string | null>(foco ?? null);
+  useEffect(() => {
+    if (foco) setSel(foco);
+  }, [foco]);
   const [unirCom, setUnirCom] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [pronto, setPronto] = useState(0);

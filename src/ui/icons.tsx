@@ -36,3 +36,36 @@ export const IconUp = () => (
 export const IconDown = () => (
   <svg {...base}><path d="M11 2v6.5L8 13.5c-1 0-1.6-.7-1.4-1.7L7 9.5H3.4c-.9 0-1.5-.8-1.3-1.6l1.1-4.6C3.4 2.5 4 2 4.8 2z" /><path d="M11 8.5h2.5V2H11" /></svg>
 );
+export const IconChats = () => (
+  <svg {...base}><path d="M2 3.5h8.5v6H6L3.5 11.5v-2H2z" /><path d="M10.5 6H14v6h-1.5v2L10 12H7" /></svg>
+);
+export const IconBrain = () => (
+  <svg {...base}><circle cx="4" cy="5" r="1.6" /><circle cx="12" cy="4.5" r="1.6" /><circle cx="8" cy="11.5" r="1.8" /><circle cx="12.5" cy="11" r="1.2" /><path d="M5.4 5.6 7 10M10.5 5.2 8.8 9.9M5.6 5h4.8M9.8 11.4h1.5" /></svg>
+);
+export const IconSearch = () => (
+  <svg {...base}><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3.5 3.5" /></svg>
+);
+export const IconSplit = () => (
+  <svg {...base}><rect x="2" y="2.5" width="12" height="11" rx="1" /><path d="M8 2.5v11" /></svg>
+);
+export const IconClose = () => (
+  <svg {...base}><path d="m4 4 8 8M12 4l-8 8" /></svg>
+);
+export const IconPanel = () => (
+  <svg {...base}><rect x="2" y="2.5" width="12" height="11" rx="1" /><path d="M2 9.5h12" /></svg>
+);
+export const IconPlus = () => (
+  <svg {...base}><path d="M8 3v10M3 8h10" /></svg>
+);
+export const IconSun = () => (
+  <svg {...base}><circle cx="8" cy="8" r="2.8" /><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" /></svg>
+);
+export const IconMoon = () => (
+  <svg {...base}><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z" /></svg>
+);
+export const IconChevron = ({ aberto }: { aberto: boolean }) => (
+  <svg {...base} style={{ transform: aberto ? "rotate(90deg)" : undefined, transition: "transform .1s" }}><path d="m6 4 4 4-4 4" /></svg>
+);
+export const IconKey = () => (
+  <svg {...base}><rect x="1.5" y="4" width="13" height="8" rx="1.5" /><path d="M4 7h1M7 7h1M10 7h2M4.5 9.5h7" /></svg>
+);
