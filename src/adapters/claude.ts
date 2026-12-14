@@ -148,6 +148,15 @@ export function mockReply(req: AskRequest): string {
   if (req.system.includes("Revise a resposta final")) {
     return req.system.includes("operação na OCI") ? "(simulado) Falta citar o Free Tier da OCI." : "PASSO";
   }
+  if (req.system.includes("Escreva uma RCA")) {
+    return "# Instabilidade no acesso ao Tasy\n## Para o cliente\n**O que aconteceu:** (simulado) o sistema ficou lento por [preencher] minutos.\n**Como vamos evitar:** monitoramento reforçado.\n## Checklist interno\n- Causa raiz: target group sem instâncias saudáveis\n- Ação: ajustar health check (responsável: [preencher])";
+  }
+  if (req.system.includes("Escreva um runbook")) {
+    return "# Diagnosticar erro 502 no ALB\n## Objetivo\n(simulado) Restabelecer o tráfego.\n## Passos\n1. Ver saúde do target group\n```bash\naws elbv2 describe-target-health --target-group-arn <arn>\n```\n## Rollback\nNenhum.";
+  }
+  if (req.system.includes("Escreva um plano de mudança")) {
+    return "# Trocar health check do ALB\n## O quê e por quê\n(simulado) Apontar para /health.\n## Rollback\nVoltar o caminho anterior.";
+  }
   if (req.system.includes("fontes abaixo")) {
     return "(simulado) Resposta revisada com as fontes: ponto confirmado [1]; detalhe atualizado [2].";
   }

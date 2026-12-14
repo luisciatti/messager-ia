@@ -81,7 +81,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
       setErro(bloqueio);
       return;
     }
-    if (!ignorarFixada && !anexo) {
+    if (!ignorarFixada && !anexo && !t.startsWith("/")) {
       const f = findFixada((await services.memory.load()).fixadas, agent.id, t);
       if (f) {
         setSugestao(f);
@@ -105,6 +105,10 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
       setDiagrama(false);
       if (img) URL.revokeObjectURL(img.previewUrl);
       // os neurônios usados já aparecem na própria resposta; aqui só o que não aparece lá
+      if (r.docSalvo) {
+        setAviso(`Doc salvo: "${r.docSalvo.titulo}". Está em Docs e no cérebro.`);
+        return;
+      }
       const partes = [
         ...r.docsUsados.map((d) => `consultou o doc "${d}"`),
         r.salvos.length ? `+${r.salvos.length} neurônio(s) salvo(s)` : "",
@@ -292,6 +296,7 @@ export function ChatView({ services, agent, onRemovido }: { services: Services; 
         }}
         onEnviar={() => void enviar()}
         onComando={(c) => void comando(c)}
+        modelos
       />
     </section>
     </div>

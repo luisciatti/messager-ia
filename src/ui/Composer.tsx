@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { IconDiagram, IconImage, IconSend } from "./icons";
 import { imageFromClipboard, prepareImage, type Anexo } from "./prepareImage";
+import { MODELOS } from "../core/modelos";
 
 const COMANDOS = [
   { id: "clear" as const, nomes: ["/clear", "/limpar"], desc: "limpa a conversa e guarda o que importa na memória" },
@@ -18,6 +19,8 @@ export function Composer(props: {
   onDiagrama: (v: boolean) => void;
   onEnviar: () => void;
   onComando?: (c: "clear" | "doc") => void;
+  /** Mostra /rca, /runbook e /mudanca nas sugestões (só no 1:1). */
+  modelos?: boolean;
 }) {
   const { valor, placeholder, desabilitado, anexo, diagrama, onChange, onAnexo, onDiagrama, onEnviar, onComando } = props;
   const inputRef = useRef<HTMLInputElement>(null);
@@ -42,7 +45,9 @@ export function Composer(props: {
   // Não envia enquanto a imagem está sendo reduzida (senão sairia sem ela).
   const podeEnviar = !desabilitado && !processando && (!!valor.trim() || !!anexo);
   const comando = COMANDOS.find((c) => c.nomes.includes(valor.trim().toLowerCase()));
-  const sugerir = onComando && valor.startsWith("/") && !anexo;
+  const digitado = valor.trim().toLowerCase();
+  const sugerir = onComando && valor.startsWith("/") && !valor.includes(" ") && !anexo;
+  const modelosSugeridos = props.modelos ? MODELOS.filter((m) => m.comando.startsWith(digitado)) : [];
 
   function submeter() {
     if (comando && onComando) {
@@ -73,6 +78,13 @@ export function Composer(props: {
                 }}
               >
                 <strong>{c.nomes[0]}</strong> <span>{c.desc}</span>
+              </button>
+            </li>
+          ))}
+          {modelosSugeridos.map((m) => (
+            <li key={m.id}>
+              <button type="button" onClick={() => onChange(`${m.comando} `)}>
+                <strong>{m.comando}</strong> <span>{m.desc} (vira doc)</span>
               </button>
             </li>
           ))}

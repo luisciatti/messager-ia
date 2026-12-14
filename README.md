@@ -70,6 +70,11 @@ npm run build      # gera dist/ para publicar no artifact
   O limite é de 2 usos por pergunta, com resultados cortados. Cada uso aparece no painel e
   na resposta, e entra na conta de tokens (o contexto reenviado mais o resultado).
 
+- **Modelos de trabalho** (`src/core/modelos.ts`): `/rca` gera uma parte para o cliente
+  (sem jargão) e um checklist interno; `/runbook` gera passos com comandos, validação e
+  rollback; `/mudanca` gera o plano de mudança. Onde falta dado, o texto marca [preencher].
+  O resultado vira doc e neurônio automaticamente.
+
 ## Tokens
 
 Toda chamada ao Claude passa por `src/core/metered.ts`:
