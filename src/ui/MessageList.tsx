@@ -36,6 +36,7 @@ export interface Row {
   cerebro?: { usados: string[]; salvos?: string[] };
   ferramentas?: string[];
   arquivo?: { nome: string; tokens: number; cortado: boolean; texto: string };
+  onEditar?: () => void;
 }
 
 const hora = (ms: number) => new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -216,6 +217,13 @@ export function MessageList({
                 {r.fontes && r.fontes.length > 0 && <Fontes fontes={r.fontes} />}
                 {r.thread && r.thread.length > 0 && <Thread itens={r.thread} />}
               </div>
+              {r.autorId === "voce" && r.onEditar && !r.pendente && (
+                <div className="vc-acoes vc-acoes-user">
+                  <button className="vc-acao-texto" onClick={r.onEditar} title="Volta esta pergunta para a caixa de texto e apaga a resposta, para você ajustar e reenviar">
+                    Editar e reenviar
+                  </button>
+                </div>
+              )}
               {r.autorId !== "voce" && !r.pendente && (
                 <div className="vc-acoes">
                   <BotaoCopiar texto={r.texto} />
